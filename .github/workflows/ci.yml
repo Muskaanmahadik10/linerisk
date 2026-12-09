@@ -46,5 +46,6 @@ jobs:
           curl -fs localhost:8000/health | grep -q ai4i_failure
           curl -fs -X POST localhost:8000/predict -H 'content-type: application/json' \
             -d '{"model":"ai4i_failure","records":[{"machine_type":"L","air_temp_k":300,"process_temp_k":310,"rotational_speed_rpm":1400,"torque_nm":55,"tool_wear_min":200}]}'
+          curl -fs -X POST localhost:8000/predict -H 'content-type: application/json'             -d '{"model":"secom_yield","records":[{"features":{"f000":3000.0,"f059":2.0}}]}'             | python3 -c "import json,sys; r=json.load(sys.stdin); assert r['predictions'][0]['top_reasons'], r; print(r['predictions'][0]['top_reasons'][0])"
           curl -fs "localhost:8000/model-card/secom_yield?format=markdown" | head -5
           docker rm -f lr

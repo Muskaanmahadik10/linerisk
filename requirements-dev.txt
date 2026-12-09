@@ -1,6 +1,5 @@
 # Experiments, figures, tracking and tests.
 -r requirements.txt
-shap==0.54.1
 mlflow==3.18.1
 matplotlib==3.11.2
 pytest==9.2.0
