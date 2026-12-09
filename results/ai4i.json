@@ -1,0 +1,1781 @@
+{
+  "dataset": "ai4i",
+  "generated_utc": "2026-12-09T20:53:24Z",
+  "code_commit": "3174556",
+  "python": "3.13.14",
+  "seeds": {
+    "split_and_folds": 42,
+    "model_seeds": [
+      42,
+      1,
+      2,
+      3,
+      4
+    ],
+    "bootstrap": 42
+  },
+  "split": "ordered by record id (UDI): earliest 80% development, latest 20% test",
+  "cv": "2x repeated stratified 5-fold on the development split (10 folds)",
+  "n_bootstrap": 1000,
+  "n_dev": 8000,
+  "n_test": 2000,
+  "positives_dev": 300,
+  "positives_test": 39,
+  "prevalence_dev": 0.0375,
+  "prevalence_test": 0.0195,
+  "costs_minutes": {
+    "false_alarm": 30.0,
+    "missed_failure": 300.0
+  },
+  "false_alarm_rate_for_recall": 0.05,
+  "cross_split_duplicates": {
+    "exact": 0,
+    "rounded_2dp": 0
+  },
+  "rejected_features": {
+    "TWF": "failure-mode outcome flag: part of the label definition",
+    "HDF": "failure-mode outcome flag: part of the label definition",
+    "PWF": "failure-mode outcome flag: part of the label definition",
+    "OSF": "failure-mode outcome flag: part of the label definition",
+    "RNF": "failure-mode outcome flag: part of the label definition",
+    "UDI": "row id; it orders records in time, so it would encode the period",
+    "Product ID": "unique serial per record (its first letter duplicates machine_type)"
+  },
+  "configs": {
+    "dummy_prior": {
+      "description": "Dummy: predicts the training failure rate for every record",
+      "rung": 1,
+      "cv": {
+        "n_folds": 10,
+        "pr_auc_mean": 0.0375,
+        "pr_auc_std": 0.0,
+        "roc_auc_mean": 0.5,
+        "roc_auc_std": 0.0,
+        "recall_at_fpr_mean": 0.0,
+        "recall_at_fpr_std": 0.0,
+        "fit_seconds": 0.1
+      },
+      "cv_paired_vs_selected": {
+        "delta": 0.8698,
+        "ci95": [
+          0.8385,
+          0.8946
+        ],
+        "p_value": 0.001
+      },
+      "test_uncalibrated": {
+        "pr_auc": 0.0195,
+        "roc_auc": 0.5,
+        "recall_at_fpr": 0.0,
+        "brier": 0.0194,
+        "ece": 0.0195,
+        "pr_auc_ci95": [
+          0.0195,
+          0.0195
+        ],
+        "roc_auc_ci95": [
+          0.5,
+          0.5
+        ],
+        "recall_at_fpr_ci95": [
+          0.0,
+          0.0
+        ],
+        "brier_ci95": [
+          0.0194,
+          0.0194
+        ],
+        "ece_ci95": [
+          0.0495,
+          0.0495
+        ],
+        "at_own_threshold": {
+          "threshold": 0.0375,
+          "tp": 0,
+          "fp": 0,
+          "fn": 39,
+          "tn": 1961,
+          "recall": 0.0,
+          "precision": 0.0,
+          "false_alarm_rate": 0.0,
+          "cost_min_per_1000": 5850.0,
+          "cost_never_alarm_min_per_1000": 5850.0,
+          "cost_always_alarm_min_per_1000": 29415.0
+        },
+        "cost_vs_trivial": {
+          "delta_min_per_1000": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "spc_limits": {
+      "description": "Heuristic: share of inputs outside 3 robust sigma of non-failing records",
+      "rung": 2,
+      "cv": {
+        "n_folds": 10,
+        "pr_auc_mean": 0.1696,
+        "pr_auc_std": 0.0369,
+        "roc_auc_mean": 0.7579,
+        "roc_auc_std": 0.0169,
+        "recall_at_fpr_mean": 0.1867,
+        "recall_at_fpr_std": 0.0399,
+        "fit_seconds": 0.4
+      },
+      "cv_paired_vs_selected": {
+        "delta": 0.7398,
+        "ci95": [
+          0.6942,
+          0.779
+        ],
+        "p_value": 0.001
+      },
+      "test_uncalibrated": {
+        "pr_auc": 0.0915,
+        "roc_auc": 0.8343,
+        "recall_at_fpr": 0.3077,
+        "brier": 0.0196,
+        "ece": 0.0129,
+        "pr_auc_ci95": [
+          0.0575,
+          0.1778
+        ],
+        "roc_auc_ci95": [
+          0.7799,
+          0.882
+        ],
+        "recall_at_fpr_ci95": [
+          0.1538,
+          0.4872
+        ],
+        "brier_ci95": [
+          0.0187,
+          0.0205
+        ],
+        "ece_ci95": [
+          0.0114,
+          0.0148
+        ],
+        "at_own_threshold": {
+          "threshold": 0.2,
+          "tp": 1,
+          "fp": 9,
+          "fn": 38,
+          "tn": 1952,
+          "recall": 0.026,
+          "precision": 0.1,
+          "false_alarm_rate": 0.005,
+          "cost_min_per_1000": 5835.0,
+          "cost_never_alarm_min_per_1000": 5850.0,
+          "cost_always_alarm_min_per_1000": 29415.0
+        },
+        "cost_vs_trivial": {
+          "delta_min_per_1000": -15.0,
+          "ci95": [
+            -345.375,
+            195.0
+          ]
+        }
+      }
+    },
+    "doc_rules": {
+      "description": "Reference: failure rules from the dataset documentation (close to the generator)",
+      "rung": 0,
+      "cv": {
+        "n_folds": 10,
+        "pr_auc_mean": 0.4915,
+        "pr_auc_std": 0.0191,
+        "roc_auc_mean": 0.9617,
+        "roc_auc_std": 0.0096,
+        "recall_at_fpr_mean": 0.24,
+        "recall_at_fpr_std": 0.0196,
+        "fit_seconds": 0.5
+      },
+      "cv_paired_vs_selected": {
+        "delta": 0.4166,
+        "ci95": [
+          0.3802,
+          0.454
+        ],
+        "p_value": 0.001
+      },
+      "test_uncalibrated": {
+        "pr_auc": 0.6368,
+        "roc_auc": 0.9782,
+        "recall_at_fpr": 0.5128,
+        "brier": 0.0362,
+        "ece": 0.1553,
+        "pr_auc_ci95": [
+          0.5212,
+          0.7528
+        ],
+        "roc_auc_ci95": [
+          0.9573,
+          0.9907
+        ],
+        "recall_at_fpr_ci95": [
+          0.3846,
+          1.0
+        ],
+        "brier_ci95": [
+          0.0348,
+          0.0378
+        ],
+        "ece_ci95": [
+          0.1529,
+          0.1581
+        ],
+        "at_own_threshold": {
+          "threshold": 0.3,
+          "tp": 38,
+          "fp": 105,
+          "fn": 1,
+          "tn": 1856,
+          "recall": 0.974,
+          "precision": 0.266,
+          "false_alarm_rate": 0.054,
+          "cost_min_per_1000": 1725.0,
+          "cost_never_alarm_min_per_1000": 5850.0,
+          "cost_always_alarm_min_per_1000": 29415.0
+        },
+        "cost_vs_trivial": {
+          "delta_min_per_1000": -4125.0,
+          "ci95": [
+            -4500.0,
+            -3690.0
+          ]
+        }
+      }
+    },
+    "logreg_raw": {
+      "description": "Logistic regression, 6 raw inputs",
+      "rung": 3,
+      "cv": {
+        "n_folds": 10,
+        "pr_auc_mean": 0.4404,
+        "pr_auc_std": 0.0707,
+        "roc_auc_mean": 0.8964,
+        "roc_auc_std": 0.0168,
+        "recall_at_fpr_mean": 0.585,
+        "recall_at_fpr_std": 0.0574,
+        "fit_seconds": 0.8
+      },
+      "cv_paired_vs_selected": {
+        "delta": 0.4752,
+        "ci95": [
+          0.426,
+          0.5251
+        ],
+        "p_value": 0.001
+      },
+      "test_uncalibrated": {
+        "pr_auc": 0.4343,
+        "roc_auc": 0.9033,
+        "recall_at_fpr": 0.7179,
+        "brier": 0.0387,
+        "ece": 0.1041,
+        "pr_auc_ci95": [
+          0.2976,
+          0.576
+        ],
+        "roc_auc_ci95": [
+          0.8454,
+          0.9527
+        ],
+        "recall_at_fpr_ci95": [
+          0.5641,
+          0.8462
+        ],
+        "brier_ci95": [
+          0.0346,
+          0.0431
+        ],
+        "ece_ci95": [
+          0.0978,
+          0.1108
+        ],
+        "at_own_threshold": {
+          "threshold": 0.784,
+          "tp": 13,
+          "fp": 9,
+          "fn": 26,
+          "tn": 1952,
+          "recall": 0.333,
+          "precision": 0.591,
+          "false_alarm_rate": 0.005,
+          "cost_min_per_1000": 4035.0,
+          "cost_never_alarm_min_per_1000": 5850.0,
+          "cost_always_alarm_min_per_1000": 29415.0
+        },
+        "cost_vs_trivial": {
+          "delta_min_per_1000": -1815.0,
+          "ci95": [
+            -2610.0,
+            -1019.625
+          ]
+        }
+      }
+    },
+    "logreg_physics": {
+      "description": "Logistic regression, raw + 3 physics features",
+      "rung": 3,
+      "cv": {
+        "n_folds": 10,
+        "pr_auc_mean": 0.4923,
+        "pr_auc_std": 0.0497,
+        "roc_auc_mean": 0.919,
+        "roc_auc_std": 0.0123,
+        "recall_at_fpr_mean": 0.6367,
+        "recall_at_fpr_std": 0.0532,
+        "fit_seconds": 1.4
+      },
+      "cv_paired_vs_selected": {
+        "delta": 0.4217,
+        "ci95": [
+          0.372,
+          0.4713
+        ],
+        "p_value": 0.001
+      },
+      "test_uncalibrated": {
+        "pr_auc": 0.435,
+        "roc_auc": 0.9156,
+        "recall_at_fpr": 0.7436,
+        "brier": 0.0388,
+        "ece": 0.1024,
+        "pr_auc_ci95": [
+          0.3015,
+          0.5751
+        ],
+        "roc_auc_ci95": [
+          0.8648,
+          0.9575
+        ],
+        "recall_at_fpr_ci95": [
+          0.5641,
+          0.8718
+        ],
+        "brier_ci95": [
+          0.0347,
+          0.0435
+        ],
+        "ece_ci95": [
+          0.0961,
+          0.1093
+        ],
+        "at_own_threshold": {
+          "threshold": 0.6444,
+          "tp": 20,
+          "fp": 30,
+          "fn": 19,
+          "tn": 1931,
+          "recall": 0.513,
+          "precision": 0.4,
+          "false_alarm_rate": 0.015,
+          "cost_min_per_1000": 3300.0,
+          "cost_never_alarm_min_per_1000": 5850.0,
+          "cost_always_alarm_min_per_1000": 29415.0
+        },
+        "cost_vs_trivial": {
+          "delta_min_per_1000": -2550.0,
+          "ci95": [
+            -3375.375,
+            -1634.625
+          ]
+        }
+      }
+    },
+    "rf_physics": {
+      "description": "Random forest, raw + physics features",
+      "rung": 4,
+      "cv": {
+        "n_folds": 10,
+        "pr_auc_mean": 0.9012,
+        "pr_auc_std": 0.0334,
+        "roc_auc_mean": 0.9797,
+        "roc_auc_std": 0.0133,
+        "recall_at_fpr_mean": 0.9233,
+        "recall_at_fpr_std": 0.0387,
+        "fit_seconds": 39.9
+      },
+      "cv_paired_vs_selected": {
+        "delta": 0.01,
+        "ci95": [
+          -0.0023,
+          0.0239
+        ],
+        "p_value": 0.13
+      },
+      "test_uncalibrated": {
+        "pr_auc": 0.7748,
+        "roc_auc": 0.9606,
+        "recall_at_fpr": 0.8462,
+        "brier": 0.0082,
+        "ece": 0.0064,
+        "pr_auc_ci95": [
+          0.6611,
+          0.8872
+        ],
+        "roc_auc_ci95": [
+          0.9173,
+          0.9902
+        ],
+        "recall_at_fpr_ci95": [
+          0.7179,
+          0.9487
+        ],
+        "brier_ci95": [
+          0.0055,
+          0.0107
+        ],
+        "ece_ci95": [
+          0.0034,
+          0.0105
+        ],
+        "at_own_threshold": {
+          "threshold": 0.4034,
+          "tp": 28,
+          "fp": 11,
+          "fn": 11,
+          "tn": 1950,
+          "recall": 0.718,
+          "precision": 0.718,
+          "false_alarm_rate": 0.006,
+          "cost_min_per_1000": 1815.0,
+          "cost_never_alarm_min_per_1000": 5850.0,
+          "cost_always_alarm_min_per_1000": 29415.0
+        },
+        "cost_vs_trivial": {
+          "delta_min_per_1000": -4035.0,
+          "ci95": [
+            -4830.375,
+            -3225.0
+          ]
+        }
+      }
+    },
+    "lgbm_raw": {
+      "description": "LightGBM, raw inputs",
+      "rung": 4,
+      "cv": {
+        "n_folds": 10,
+        "pr_auc_mean": 0.7466,
+        "pr_auc_std": 0.0639,
+        "roc_auc_mean": 0.9714,
+        "roc_auc_std": 0.0122,
+        "recall_at_fpr_mean": 0.8767,
+        "recall_at_fpr_std": 0.0545,
+        "fit_seconds": 9.6
+      },
+      "cv_paired_vs_selected": {
+        "delta": 0.1662,
+        "ci95": [
+          0.1265,
+          0.2105
+        ],
+        "p_value": 0.001
+      },
+      "test_uncalibrated": {
+        "pr_auc": 0.6601,
+        "roc_auc": 0.969,
+        "recall_at_fpr": 0.8205,
+        "brier": 0.0193,
+        "ece": 0.036,
+        "pr_auc_ci95": [
+          0.5244,
+          0.8083
+        ],
+        "roc_auc_ci95": [
+          0.9389,
+          0.9903
+        ],
+        "recall_at_fpr_ci95": [
+          0.7173,
+          0.9487
+        ],
+        "brier_ci95": [
+          0.0155,
+          0.0235
+        ],
+        "ece_ci95": [
+          0.0314,
+          0.0423
+        ],
+        "at_own_threshold": {
+          "threshold": 0.481,
+          "tp": 31,
+          "fp": 47,
+          "fn": 8,
+          "tn": 1914,
+          "recall": 0.795,
+          "precision": 0.397,
+          "false_alarm_rate": 0.024,
+          "cost_min_per_1000": 1905.0,
+          "cost_never_alarm_min_per_1000": 5850.0,
+          "cost_always_alarm_min_per_1000": 29415.0
+        },
+        "cost_vs_trivial": {
+          "delta_min_per_1000": -3945.0,
+          "ci95": [
+            -4680.375,
+            -3165.0
+          ]
+        }
+      }
+    },
+    "lgbm_physics": {
+      "description": "LightGBM, raw + physics features",
+      "rung": 4,
+      "cv": {
+        "n_folds": 10,
+        "pr_auc_mean": 0.8925,
+        "pr_auc_std": 0.0505,
+        "roc_auc_mean": 0.9797,
+        "roc_auc_std": 0.0138,
+        "recall_at_fpr_mean": 0.9133,
+        "recall_at_fpr_std": 0.0341,
+        "fit_seconds": 6.6
+      },
+      "cv_paired_vs_selected": {
+        "delta": 0.0129,
+        "ci95": [
+          -0.0006,
+          0.0294
+        ],
+        "p_value": 0.06
+      },
+      "test_uncalibrated": {
+        "pr_auc": 0.7575,
+        "roc_auc": 0.979,
+        "recall_at_fpr": 0.8205,
+        "brier": 0.0118,
+        "ece": 0.0117,
+        "pr_auc_ci95": [
+          0.6366,
+          0.8765
+        ],
+        "roc_auc_ci95": [
+          0.9654,
+          0.9909
+        ],
+        "recall_at_fpr_ci95": [
+          0.6923,
+          0.9487
+        ],
+        "brier_ci95": [
+          0.0082,
+          0.0158
+        ],
+        "ece_ci95": [
+          0.0071,
+          0.0169
+        ],
+        "at_own_threshold": {
+          "threshold": 0.3077,
+          "tp": 28,
+          "fp": 24,
+          "fn": 11,
+          "tn": 1937,
+          "recall": 0.718,
+          "precision": 0.538,
+          "false_alarm_rate": 0.012,
+          "cost_min_per_1000": 2010.0,
+          "cost_never_alarm_min_per_1000": 5850.0,
+          "cost_always_alarm_min_per_1000": 29415.0
+        },
+        "cost_vs_trivial": {
+          "delta_min_per_1000": -3840.0,
+          "ci95": [
+            -4650.375,
+            -2985.0
+          ]
+        }
+      }
+    },
+    "lgbm_physics_smote": {
+      "description": "LightGBM, physics features, SMOTE",
+      "rung": 4,
+      "cv": {
+        "n_folds": 10,
+        "pr_auc_mean": 0.9065,
+        "pr_auc_std": 0.0328,
+        "roc_auc_mean": 0.9817,
+        "roc_auc_std": 0.0139,
+        "recall_at_fpr_mean": 0.9217,
+        "recall_at_fpr_std": 0.0294,
+        "fit_seconds": 10.9
+      },
+      "cv_paired_vs_selected": null,
+      "test_uncalibrated": {
+        "pr_auc": 0.786,
+        "roc_auc": 0.9738,
+        "recall_at_fpr": 0.8718,
+        "brier": 0.0104,
+        "ece": 0.0148,
+        "pr_auc_ci95": [
+          0.6732,
+          0.8902
+        ],
+        "roc_auc_ci95": [
+          0.9486,
+          0.9918
+        ],
+        "recall_at_fpr_ci95": [
+          0.7692,
+          0.9744
+        ],
+        "brier_ci95": [
+          0.0075,
+          0.0133
+        ],
+        "ece_ci95": [
+          0.0114,
+          0.0197
+        ],
+        "at_own_threshold": {
+          "threshold": 0.5668,
+          "tp": 28,
+          "fp": 10,
+          "fn": 11,
+          "tn": 1951,
+          "recall": 0.718,
+          "precision": 0.737,
+          "false_alarm_rate": 0.005,
+          "cost_min_per_1000": 1800.0,
+          "cost_never_alarm_min_per_1000": 5850.0,
+          "cost_always_alarm_min_per_1000": 29415.0
+        },
+        "cost_vs_trivial": {
+          "delta_min_per_1000": -4050.0,
+          "ci95": [
+            -4845.375,
+            -3254.625
+          ]
+        }
+      }
+    }
+  },
+  "selected": "lgbm_physics_smote",
+  "best_linear": "logreg_physics",
+  "selection_rule": "highest mean cross-validated PR-AUC among linear and tree models (rungs 3-4)",
+  "calibration": {
+    "oof_scores": {
+      "none": {
+        "pr_auc": 0.9073,
+        "roc_auc": 0.9824,
+        "recall_at_fpr": 0.9167,
+        "brier": 0.0155,
+        "ece": 0.0297
+      },
+      "sigmoid": {
+        "pr_auc": 0.9063,
+        "roc_auc": 0.9824,
+        "recall_at_fpr": 0.92,
+        "brier": 0.0078,
+        "ece": 0.0022
+      },
+      "isotonic": {
+        "pr_auc": 0.9,
+        "roc_auc": 0.9814,
+        "recall_at_fpr": 0.9133,
+        "brier": 0.0075,
+        "ece": 0.0018
+      }
+    },
+    "chosen": "isotonic",
+    "rule": "lowest out-of-fold Brier score"
+  },
+  "threshold": {
+    "value": 0.0829,
+    "rule": "minimise 300 min x missed failures + 30 min x false alarms on development OOF predictions",
+    "dev_oof": {
+      "threshold": 0.0829,
+      "tp": 264,
+      "fp": 117,
+      "fn": 36,
+      "tn": 7583,
+      "recall": 0.88,
+      "precision": 0.693,
+      "false_alarm_rate": 0.015,
+      "cost_min_per_1000": 1788.8,
+      "cost_never_alarm_min_per_1000": 11250.0,
+      "cost_always_alarm_min_per_1000": 28875.0
+    }
+  },
+  "test": {
+    "pr_auc": 0.7701,
+    "roc_auc": 0.9714,
+    "recall_at_fpr": 0.8718,
+    "brier": 0.006,
+    "ece": 0.0025,
+    "pr_auc_ci95": [
+      0.6512,
+      0.8771
+    ],
+    "roc_auc_ci95": [
+      0.9445,
+      0.9917
+    ],
+    "recall_at_fpr_ci95": [
+      0.7436,
+      0.9744
+    ],
+    "brier_ci95": [
+      0.0034,
+      0.0088
+    ],
+    "ece_ci95": [
+      0.0017,
+      0.0062
+    ],
+    "model_seed": 42,
+    "across_seeds": {
+      "pr_auc": {
+        "mean": 0.7685,
+        "std": 0.0093
+      },
+      "roc_auc": {
+        "mean": 0.9735,
+        "std": 0.0019
+      },
+      "recall_at_fpr": {
+        "mean": 0.8462,
+        "std": 0.0363
+      },
+      "brier": {
+        "mean": 0.006,
+        "std": 0.0002
+      },
+      "ece": {
+        "mean": 0.003,
+        "std": 0.0008
+      }
+    },
+    "n_seeds": 5,
+    "at_threshold": {
+      "threshold": 0.0829,
+      "tp": 27,
+      "fp": 2,
+      "fn": 12,
+      "tn": 1959,
+      "recall": 0.692,
+      "precision": 0.931,
+      "false_alarm_rate": 0.001,
+      "cost_min_per_1000": 1830.0,
+      "cost_never_alarm_min_per_1000": 5850.0,
+      "cost_always_alarm_min_per_1000": 29415.0
+    },
+    "cost_vs_trivial": {
+      "delta_min_per_1000": -4020.0,
+      "ci95": [
+        -4800.0,
+        -3134.625
+      ]
+    }
+  },
+  "ladder": [
+    {
+      "rung": 1,
+      "rung_name": "dummy",
+      "config": "dummy_prior",
+      "calibrated": false,
+      "test": {
+        "pr_auc": 0.0195,
+        "roc_auc": 0.5,
+        "recall_at_fpr": 0.0,
+        "brier": 0.0194,
+        "ece": 0.0195,
+        "pr_auc_ci95": [
+          0.0195,
+          0.0195
+        ],
+        "roc_auc_ci95": [
+          0.5,
+          0.5
+        ],
+        "recall_at_fpr_ci95": [
+          0.0,
+          0.0
+        ],
+        "brier_ci95": [
+          0.0194,
+          0.0194
+        ],
+        "ece_ci95": [
+          0.0495,
+          0.0495
+        ]
+      }
+    },
+    {
+      "rung": 2,
+      "rung_name": "domain heuristic",
+      "config": "spc_limits",
+      "calibrated": false,
+      "test": {
+        "pr_auc": 0.0915,
+        "roc_auc": 0.8343,
+        "recall_at_fpr": 0.3077,
+        "brier": 0.0196,
+        "ece": 0.0129,
+        "pr_auc_ci95": [
+          0.0575,
+          0.1778
+        ],
+        "roc_auc_ci95": [
+          0.7799,
+          0.882
+        ],
+        "recall_at_fpr_ci95": [
+          0.1538,
+          0.4872
+        ],
+        "brier_ci95": [
+          0.0187,
+          0.0205
+        ],
+        "ece_ci95": [
+          0.0114,
+          0.0148
+        ]
+      },
+      "vs_rung_below": {
+        "below": "dummy_prior",
+        "delta": 0.072,
+        "ci95": [
+          0.038,
+          0.1583
+        ],
+        "p_value": 0.001
+      }
+    },
+    {
+      "rung": 3,
+      "rung_name": "linear model",
+      "config": "logreg_physics",
+      "calibrated": false,
+      "test": {
+        "pr_auc": 0.435,
+        "roc_auc": 0.9156,
+        "recall_at_fpr": 0.7436,
+        "brier": 0.0388,
+        "ece": 0.1024,
+        "pr_auc_ci95": [
+          0.3015,
+          0.5751
+        ],
+        "roc_auc_ci95": [
+          0.8648,
+          0.9575
+        ],
+        "recall_at_fpr_ci95": [
+          0.5641,
+          0.8718
+        ],
+        "brier_ci95": [
+          0.0347,
+          0.0435
+        ],
+        "ece_ci95": [
+          0.0961,
+          0.1093
+        ]
+      },
+      "vs_rung_below": {
+        "below": "spc_limits",
+        "delta": 0.3436,
+        "ci95": [
+          0.201,
+          0.4711
+        ],
+        "p_value": 0.001
+      }
+    },
+    {
+      "rung": 4,
+      "rung_name": "gradient boosting / trees",
+      "config": "lgbm_physics_smote",
+      "calibrated": true,
+      "test": {
+        "pr_auc": 0.7701,
+        "roc_auc": 0.9714,
+        "recall_at_fpr": 0.8718,
+        "brier": 0.006,
+        "ece": 0.0025,
+        "pr_auc_ci95": [
+          0.6512,
+          0.8771
+        ],
+        "roc_auc_ci95": [
+          0.9445,
+          0.9917
+        ],
+        "recall_at_fpr_ci95": [
+          0.7436,
+          0.9744
+        ],
+        "brier_ci95": [
+          0.0034,
+          0.0088
+        ],
+        "ece_ci95": [
+          0.0017,
+          0.0062
+        ]
+      },
+      "vs_rung_below": {
+        "below": "logreg_physics",
+        "delta": 0.335,
+        "ci95": [
+          0.2133,
+          0.4507
+        ],
+        "p_value": 0.001
+      }
+    }
+  ],
+  "references": {
+    "doc_rules": {
+      "delta": -0.1333,
+      "ci95": [
+        -0.2258,
+        -0.0448
+      ],
+      "p_value": 0.001,
+      "note": "Reference: failure rules from the dataset documentation (close to the generator)"
+    }
+  },
+  "ship_criteria": {
+    "1_pr_auc_ci_above_prevalence": true,
+    "2_beats_heuristic_p_lt_0.05": true,
+    "2_beats_linear_p_lt_0.05": true,
+    "3_cost_ci_below_trivial": true,
+    "4_ece_below_0.05": true,
+    "ready_to_ship": true,
+    "vs_heuristic": {
+      "delta": 0.6786,
+      "ci95": [
+        0.5381,
+        0.7895
+      ],
+      "p_value": 0.001
+    },
+    "vs_linear": {
+      "delta": 0.335,
+      "ci95": [
+        0.2133,
+        0.4507
+      ],
+      "p_value": 0.001
+    }
+  },
+  "ablations": {
+    "- SMOTE": {
+      "cv_oof_pr_auc": 0.899,
+      "delta_vs_full": {
+        "delta": -0.0082,
+        "ci95": [
+          -0.0268,
+          0.0055
+        ],
+        "p_value": 0.288
+      }
+    },
+    "- all physics features": {
+      "cv_oof_pr_auc": 0.7561,
+      "delta_vs_full": {
+        "delta": -0.1512,
+        "ci95": [
+          -0.191,
+          -0.1136
+        ],
+        "p_value": 0.001
+      }
+    },
+    "- temp_diff_k": {
+      "cv_oof_pr_auc": 0.8566,
+      "delta_vs_full": {
+        "delta": -0.0507,
+        "ci95": [
+          -0.0704,
+          -0.034
+        ],
+        "p_value": 0.001
+      }
+    },
+    "- power_w": {
+      "cv_oof_pr_auc": 0.8526,
+      "delta_vs_full": {
+        "delta": -0.0546,
+        "ci95": [
+          -0.0766,
+          -0.0351
+        ],
+        "p_value": 0.001
+      }
+    },
+    "- wear_x_torque": {
+      "cv_oof_pr_auc": 0.8713,
+      "delta_vs_full": {
+        "delta": -0.036,
+        "ci95": [
+          -0.0505,
+          -0.0229
+        ],
+        "p_value": 0.001
+      }
+    },
+    "- calibration": {
+      "cv_oof_brier": 0.0155,
+      "delta_brier_vs_full": {
+        "delta": 0.0079,
+        "ci95": [
+          0.0065,
+          0.0094
+        ],
+        "p_value": 0.001
+      },
+      "delta_ece_vs_full": {
+        "delta": 0.0278,
+        "ci95": [
+          0.0247,
+          0.0295
+        ],
+        "p_value": 0.001
+      }
+    }
+  },
+  "ablations_full_cv_oof_pr_auc": 0.9073,
+  "slices": {
+    "by": "machine type",
+    "segments": {
+      "H": {
+        "n": 221,
+        "positives": 0,
+        "prevalence": 0.0,
+        "false_alarm_rate_at_threshold": 0.0
+      },
+      "L": {
+        "n": 1184,
+        "positives": 32,
+        "prevalence": 0.027,
+        "pr_auc": 0.7778,
+        "pr_auc_ci95": [
+          0.6492,
+          0.8922
+        ],
+        "recall_at_threshold": 0.6562,
+        "false_alarm_rate_at_threshold": 0.0009
+      },
+      "M": {
+        "n": 595,
+        "positives": 7,
+        "prevalence": 0.0118,
+        "pr_auc": 0.8857,
+        "pr_auc_ci95": [
+          0.6464,
+          1.0
+        ],
+        "recall_at_threshold": 0.8571,
+        "false_alarm_rate_at_threshold": 0.0017
+      }
+    },
+    "recall_by_failure_mode": {
+      "TWF": {
+        "caught": 1,
+        "total": 10
+      },
+      "HDF": {
+        "caught": 0,
+        "total": 0
+      },
+      "PWF": {
+        "caught": 9,
+        "total": 10
+      },
+      "OSF": {
+        "caught": 21,
+        "total": 21
+      },
+      "RNF": {
+        "caught": 0,
+        "total": 0
+      }
+    },
+    "label_notes": {
+      "failure_without_mode_flag": 9,
+      "mode_flag_without_failure": 18
+    }
+  },
+  "error_examples": {
+    "threshold": 0.0829,
+    "missed_failures": [
+      {
+        "row": 8506,
+        "p": 0.001,
+        "top_reasons": [
+          {
+            "feature": "rotational_speed_rpm",
+            "contribution": -1.0767,
+            "units": "log-odds",
+            "model_input_value": 0.9319,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "torque_nm",
+            "contribution": -0.9866,
+            "units": "log-odds",
+            "model_input_value": -1.262,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "temp_diff_k",
+            "contribution": -0.9857,
+            "units": "log-odds",
+            "model_input_value": 1.5179,
+            "direction": "lowers risk"
+          }
+        ],
+        "inputs": {
+          "machine_type": "L",
+          "air_temp_k": 298.4,
+          "process_temp_k": 309.6,
+          "rotational_speed_rpm": 1710.0,
+          "torque_nm": 27.3,
+          "tool_wear_min": 163.0
+        },
+        "udi": 8507,
+        "failure_modes": []
+      },
+      {
+        "row": 8690,
+        "p": 0.0038,
+        "top_reasons": [
+          {
+            "feature": "temp_diff_k",
+            "contribution": -1.9846,
+            "units": "log-odds",
+            "model_input_value": 1.7276,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "tool_wear_min",
+            "contribution": 1.4587,
+            "units": "log-odds",
+            "model_input_value": 1.5463,
+            "direction": "raises risk"
+          },
+          {
+            "feature": "air_temp_k",
+            "contribution": -1.1483,
+            "units": "log-odds",
+            "model_input_value": -1.6539,
+            "direction": "lowers risk"
+          }
+        ],
+        "inputs": {
+          "machine_type": "L",
+          "air_temp_k": 297.1,
+          "process_temp_k": 308.5,
+          "rotational_speed_rpm": 1323.0,
+          "torque_nm": 44.4,
+          "tool_wear_min": 207.0
+        },
+        "udi": 8691,
+        "failure_modes": [
+          "TWF"
+        ]
+      },
+      {
+        "row": 9174,
+        "p": 0.0038,
+        "top_reasons": [
+          {
+            "feature": "rotational_speed_rpm",
+            "contribution": -1.2503,
+            "units": "log-odds",
+            "model_input_value": 1.8137,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "temp_diff_k",
+            "contribution": -0.9455,
+            "units": "log-odds",
+            "model_input_value": 1.413,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "torque_nm",
+            "contribution": -0.9398,
+            "units": "log-odds",
+            "model_input_value": -1.4312,
+            "direction": "lowers risk"
+          }
+        ],
+        "inputs": {
+          "machine_type": "L",
+          "air_temp_k": 297.8,
+          "process_temp_k": 308.9,
+          "rotational_speed_rpm": 1871.0,
+          "torque_nm": 25.6,
+          "tool_wear_min": 200.0
+        },
+        "udi": 9175,
+        "failure_modes": [
+          "TWF"
+        ]
+      },
+      {
+        "row": 8357,
+        "p": 0.0048,
+        "top_reasons": [
+          {
+            "feature": "temp_diff_k",
+            "contribution": -1.4224,
+            "units": "log-odds",
+            "model_input_value": 1.3081,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "power_w",
+            "contribution": -0.8794,
+            "units": "log-odds",
+            "model_input_value": 0.4064,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "tool_wear_min",
+            "contribution": 0.7014,
+            "units": "log-odds",
+            "model_input_value": 1.4836,
+            "direction": "raises risk"
+          }
+        ],
+        "inputs": {
+          "machine_type": "L",
+          "air_temp_k": 298.5,
+          "process_temp_k": 309.5,
+          "rotational_speed_rpm": 1385.0,
+          "torque_nm": 46.3,
+          "tool_wear_min": 203.0
+        },
+        "udi": 8358,
+        "failure_modes": [
+          "TWF"
+        ]
+      },
+      {
+        "row": 9576,
+        "p": 0.007,
+        "top_reasons": [
+          {
+            "feature": "tool_wear_min",
+            "contribution": 1.6025,
+            "units": "log-odds",
+            "model_input_value": 1.515,
+            "direction": "raises risk"
+          },
+          {
+            "feature": "rotational_speed_rpm",
+            "contribution": -1.1955,
+            "units": "log-odds",
+            "model_input_value": 2.093,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "temp_diff_k",
+            "contribution": -0.9816,
+            "units": "log-odds",
+            "model_input_value": 1.413,
+            "direction": "lowers risk"
+          }
+        ],
+        "inputs": {
+          "machine_type": "L",
+          "air_temp_k": 299.6,
+          "process_temp_k": 310.7,
+          "rotational_speed_rpm": 1922.0,
+          "torque_nm": 23.3,
+          "tool_wear_min": 205.0
+        },
+        "udi": 9577,
+        "failure_modes": [
+          "TWF"
+        ]
+      },
+      {
+        "row": 9015,
+        "p": 0.0233,
+        "top_reasons": [
+          {
+            "feature": "tool_wear_min",
+            "contribution": 1.7656,
+            "units": "log-odds",
+            "model_input_value": 1.5934,
+            "direction": "raises risk"
+          },
+          {
+            "feature": "power_w",
+            "contribution": -1.2479,
+            "units": "log-odds",
+            "model_input_value": 1.0881,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "air_temp_k",
+            "contribution": -0.9266,
+            "units": "log-odds",
+            "model_input_value": -1.6039,
+            "direction": "lowers risk"
+          }
+        ],
+        "inputs": {
+          "machine_type": "L",
+          "air_temp_k": 297.2,
+          "process_temp_k": 308.1,
+          "rotational_speed_rpm": 1431.0,
+          "torque_nm": 49.7,
+          "tool_wear_min": 210.0
+        },
+        "udi": 9016,
+        "failure_modes": []
+      },
+      {
+        "row": 8199,
+        "p": 0.0246,
+        "top_reasons": [
+          {
+            "feature": "tool_wear_min",
+            "contribution": 2.863,
+            "units": "log-odds",
+            "model_input_value": 1.8286,
+            "direction": "raises risk"
+          },
+          {
+            "feature": "rotational_speed_rpm",
+            "contribution": -1.1816,
+            "units": "log-odds",
+            "model_input_value": 1.0798,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "temp_diff_k",
+            "contribution": -1.0844,
+            "units": "log-odds",
+            "model_input_value": 1.8325,
+            "direction": "lowers risk"
+          }
+        ],
+        "inputs": {
+          "machine_type": "L",
+          "air_temp_k": 299.2,
+          "process_temp_k": 310.7,
+          "rotational_speed_rpm": 1737.0,
+          "torque_nm": 27.0,
+          "tool_wear_min": 225.0
+        },
+        "udi": 8200,
+        "failure_modes": [
+          "TWF"
+        ]
+      },
+      {
+        "row": 8609,
+        "p": 0.0246,
+        "top_reasons": [
+          {
+            "feature": "tool_wear_min",
+            "contribution": 2.2962,
+            "units": "log-odds",
+            "model_input_value": 1.7815,
+            "direction": "raises risk"
+          },
+          {
+            "feature": "torque_nm",
+            "contribution": -0.9417,
+            "units": "log-odds",
+            "model_input_value": 0.052,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "temp_diff_k",
+            "contribution": -0.8794,
+            "units": "log-odds",
+            "model_input_value": 1.2033,
+            "direction": "lowers risk"
+          }
+        ],
+        "inputs": {
+          "machine_type": "L",
+          "air_temp_k": 297.4,
+          "process_temp_k": 308.3,
+          "rotational_speed_rpm": 1475.0,
+          "torque_nm": 40.5,
+          "tool_wear_min": 222.0
+        },
+        "udi": 8610,
+        "failure_modes": [
+          "TWF"
+        ]
+      },
+      {
+        "row": 8111,
+        "p": 0.0538,
+        "top_reasons": [
+          {
+            "feature": "tool_wear_min",
+            "contribution": 2.286,
+            "units": "log-odds",
+            "model_input_value": 1.5777,
+            "direction": "raises risk"
+          },
+          {
+            "feature": "temp_diff_k",
+            "contribution": -1.1013,
+            "units": "log-odds",
+            "model_input_value": 1.7276,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "rotational_speed_rpm",
+            "contribution": -0.9341,
+            "units": "log-odds",
+            "model_input_value": 0.072,
+            "direction": "lowers risk"
+          }
+        ],
+        "inputs": {
+          "machine_type": "M",
+          "air_temp_k": 300.4,
+          "process_temp_k": 311.8,
+          "rotational_speed_rpm": 1553.0,
+          "torque_nm": 33.1,
+          "tool_wear_min": 209.0
+        },
+        "udi": 8112,
+        "failure_modes": [
+          "TWF"
+        ]
+      },
+      {
+        "row": 9758,
+        "p": 0.0538,
+        "top_reasons": [
+          {
+            "feature": "tool_wear_min",
+            "contribution": 2.1625,
+            "units": "log-odds",
+            "model_input_value": 1.7188,
+            "direction": "raises risk"
+          },
+          {
+            "feature": "temp_diff_k",
+            "contribution": -1.0095,
+            "units": "log-odds",
+            "model_input_value": 1.5179,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "wear_x_torque",
+            "contribution": -0.831,
+            "units": "log-odds",
+            "model_input_value": -0.2825,
+            "direction": "lowers risk"
+          }
+        ],
+        "inputs": {
+          "machine_type": "L",
+          "air_temp_k": 298.6,
+          "process_temp_k": 309.8,
+          "rotational_speed_rpm": 2271.0,
+          "torque_nm": 16.2,
+          "tool_wear_min": 218.0
+        },
+        "udi": 9759,
+        "failure_modes": [
+          "TWF"
+        ]
+      }
+    ],
+    "false_alarms": [
+      {
+        "row": 8604,
+        "p": 0.45,
+        "top_reasons": [
+          {
+            "feature": "wear_x_torque",
+            "contribution": 2.723,
+            "units": "log-odds",
+            "model_input_value": 2.3514,
+            "direction": "raises risk"
+          },
+          {
+            "feature": "tool_wear_min",
+            "contribution": 1.4888,
+            "units": "log-odds",
+            "model_input_value": 1.609,
+            "direction": "raises risk"
+          },
+          {
+            "feature": "temp_diff_k",
+            "contribution": -0.9019,
+            "units": "log-odds",
+            "model_input_value": 1.0984,
+            "direction": "lowers risk"
+          }
+        ],
+        "inputs": {
+          "machine_type": "L",
+          "air_temp_k": 297.4,
+          "process_temp_k": 308.2,
+          "rotational_speed_rpm": 1297.0,
+          "torque_nm": 52.1,
+          "tool_wear_min": 211.0
+        },
+        "udi": 8605,
+        "failure_modes": []
+      },
+      {
+        "row": 9496,
+        "p": 0.45,
+        "top_reasons": [
+          {
+            "feature": "wear_x_torque",
+            "contribution": 2.3283,
+            "units": "log-odds",
+            "model_input_value": 2.4916,
+            "direction": "raises risk"
+          },
+          {
+            "feature": "tool_wear_min",
+            "contribution": 2.0159,
+            "units": "log-odds",
+            "model_input_value": 1.8442,
+            "direction": "raises risk"
+          },
+          {
+            "feature": "machine_type",
+            "contribution": -1.4074,
+            "units": "log-odds",
+            "model_input_value": 0.7555,
+            "direction": "lowers risk"
+          }
+        ],
+        "inputs": {
+          "machine_type": "M",
+          "air_temp_k": 299.2,
+          "process_temp_k": 310.0,
+          "rotational_speed_rpm": 1349.0,
+          "torque_nm": 50.4,
+          "tool_wear_min": 226.0
+        },
+        "udi": 9497,
+        "failure_modes": []
+      }
+    ]
+  },
+  "explanations": {
+    "method": "TreeSHAP (LightGBM pred_contrib or shap.TreeExplainer) or coefficient x standardised value; uncalibrated model; mean |value| on the test split",
+    "units": "log-odds",
+    "model_input_features": 9,
+    "top_features": [
+      {
+        "feature": "rotational_speed_rpm",
+        "mean_abs_contribution": 1.0418
+      },
+      {
+        "feature": "power_w",
+        "mean_abs_contribution": 0.9692
+      },
+      {
+        "feature": "temp_diff_k",
+        "mean_abs_contribution": 0.9447
+      },
+      {
+        "feature": "wear_x_torque",
+        "mean_abs_contribution": 0.7828
+      },
+      {
+        "feature": "torque_nm",
+        "mean_abs_contribution": 0.7752
+      },
+      {
+        "feature": "tool_wear_min",
+        "mean_abs_contribution": 0.6395
+      },
+      {
+        "feature": "air_temp_k",
+        "mean_abs_contribution": 0.5809
+      },
+      {
+        "feature": "machine_type",
+        "mean_abs_contribution": 0.1854
+      },
+      {
+        "feature": "process_temp_k",
+        "mean_abs_contribution": 0.1504
+      }
+    ]
+  },
+  "drift_dev_vs_test": {
+    "rows": 2000,
+    "features_checked": 5,
+    "features_moderate_shift": 0,
+    "features_large_shift": 2,
+    "top": [
+      {
+        "feature": "air_temp_k",
+        "psi": 3.308
+      },
+      {
+        "feature": "process_temp_k",
+        "psi": 0.895
+      },
+      {
+        "feature": "rotational_speed_rpm",
+        "psi": 0.006
+      },
+      {
+        "feature": "tool_wear_min",
+        "psi": 0.005
+      },
+      {
+        "feature": "torque_nm",
+        "psi": 0.004
+      }
+    ],
+    "note": "PSI > 0.25 is a conventional 'large shift' flag, not a significance test; small batches are noisy.",
+    "adversarial_auc_dev_vs_test": 0.9713,
+    "score_psi_dev_oof_vs_test": 2.121
+  },
+  "backtest": {
+    "blocks": [
+      {
+        "block": 2,
+        "rows": [
+          4000,
+          5999
+        ],
+        "n": 2000,
+        "positives": 154,
+        "prevalence": 0.077,
+        "label": "UDI 4001-6000",
+        "static": {
+          "pr_auc": 0.8423,
+          "pr_auc_ci95": [
+            0.7981,
+            0.8886
+          ]
+        },
+        "expanding": {
+          "pr_auc": 0.8423,
+          "pr_auc_ci95": [
+            0.7981,
+            0.8886
+          ]
+        },
+        "share_features_psi_gt_0.25": 0.4,
+        "retrain_trigger_fired": true
+      },
+      {
+        "block": 3,
+        "rows": [
+          6000,
+          7999
+        ],
+        "n": 2000,
+        "positives": 45,
+        "prevalence": 0.0225,
+        "label": "UDI 6001-8000",
+        "static": {
+          "pr_auc": 0.831,
+          "pr_auc_ci95": [
+            0.7354,
+            0.9209
+          ]
+        },
+        "expanding": {
+          "pr_auc": 0.8129,
+          "pr_auc_ci95": [
+            0.7148,
+            0.9063
+          ]
+        },
+        "share_features_psi_gt_0.25": 0.4,
+        "retrain_trigger_fired": true
+      },
+      {
+        "block": 4,
+        "rows": [
+          8000,
+          9999
+        ],
+        "n": 2000,
+        "positives": 39,
+        "prevalence": 0.0195,
+        "label": "UDI 8001-10000",
+        "static": {
+          "pr_auc": 0.7578,
+          "pr_auc_ci95": [
+            0.6362,
+            0.8785
+          ]
+        },
+        "expanding": {
+          "pr_auc": 0.786,
+          "pr_auc_ci95": [
+            0.673,
+            0.8952
+          ]
+        },
+        "share_features_psi_gt_0.25": 0.4,
+        "retrain_trigger_fired": true
+      }
+    ],
+    "training_window": "blocks 0-1 (rows 0-3999)",
+    "trigger_rule": "retrain when more than 20% of input features have PSI > 0.25 against the training window"
+  },
+  "random_split_comparison": {
+    "pr_auc": 0.8815,
+    "roc_auc": 0.9798,
+    "recall_at_fpr": 0.8824,
+    "brier": 0.0071,
+    "ece": 0.0016,
+    "pr_auc_ci95": [
+      0.8126,
+      0.9381
+    ],
+    "roc_auc_ci95": [
+      0.9591,
+      0.9944
+    ],
+    "recall_at_fpr_ci95": [
+      0.7941,
+      0.9559
+    ],
+    "brier_ci95": [
+      0.0044,
+      0.0101
+    ],
+    "ece_ci95": [
+      0.0026,
+      0.0074
+    ],
+    "positives_test": 68,
+    "note": "same config and calibration, random stratified split of the same size instead of the ordered split; not used for any choice"
+  },
+  "figures": [
+    "figures/ai4i_calibration_oof.png",
+    "figures/ai4i_cost_threshold.png",
+    "figures/ai4i_decay.png",
+    "figures/ai4i_drift_psi.png",
+    "figures/ai4i_pr_test.png",
+    "figures/ai4i_shap_test.png"
+  ],
+  "data_sha256": {
+    "ai4i2020.csv": "dc6630cd9b1f0f853922fad78a1b6436570d3f1ec863f1dd5c4340ac56bc8a8e"
+  },
+  "runtime_seconds": 507.8
+}

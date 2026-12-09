@@ -15,7 +15,8 @@ from __future__ import annotations
 from collections.abc import Callable
 
 import numpy as np
-from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_score
+from scipy.stats import rankdata
+from sklearn.metrics import average_precision_score, roc_auc_score
 
 Metric = Callable[[np.ndarray, np.ndarray], float]
 
@@ -38,15 +39,40 @@ def expected_calibration_error(y, p, n_bins: int = 10) -> float:
 
 
 def pr_auc(y, p) -> float:
-    return float(average_precision_score(y, p))
+    """Average precision, identical to `sklearn.metrics.average_precision_score` (tied scores form one step).
+
+    Written in NumPy because the bootstrap calls it hundreds of thousands of times and scikit-learn's input
+    validation dominated the run time; `tests/test_metrics.py` checks equality with scikit-learn."""
+    y, p = np.asarray(y), np.asarray(p, dtype=float)
+    n_pos = int((y == 1).sum())
+    if n_pos == 0:
+        return float(average_precision_score(y, p))  # undefined; keep scikit-learn's behaviour and warning
+    order = np.argsort(-p, kind="mergesort")
+    ys, ps = y[order] == 1, p[order]
+    last = np.r_[np.flatnonzero(np.diff(ps)), len(ps) - 1]  # last index of each distinct score
+    tps = np.cumsum(ys)[last]
+    precision = tps / (last + 1)
+    recall = tps / n_pos
+    return float(np.sum(np.diff(np.r_[0.0, recall]) * precision))
+
+
+def roc_auc(y, p) -> float:
+    """ROC-AUC via the Mann-Whitney rank statistic (ties count one half); equals `sklearn.metrics.roc_auc_score`."""
+    y, p = np.asarray(y), np.asarray(p, dtype=float)
+    pos = y == 1
+    n_pos, n_neg = int(pos.sum()), int((~pos).sum())
+    if n_pos == 0 or n_neg == 0:
+        return float(roc_auc_score(y, p))  # raises, as scikit-learn does
+    ranks = rankdata(p)
+    return float((ranks[pos].sum() - n_pos * (n_pos + 1) / 2) / (n_pos * n_neg))
 
 
 def score(y, p, fpr: float = 0.05) -> dict:
     return {
         "pr_auc": pr_auc(y, p),
-        "roc_auc": float(roc_auc_score(y, p)),
+        "roc_auc": roc_auc(y, p),
         "recall_at_fpr": recall_at_fpr(y, p, fpr),
-        "brier": float(brier_score_loss(y, np.clip(p, 0, 1))),
+        "brier": float(np.mean((np.clip(p, 0, 1) - np.asarray(y)) ** 2)),
         "ece": expected_calibration_error(y, p),
     }
 
@@ -150,9 +176,9 @@ def scored_with_ci(y, p, idx: list[np.ndarray], fpr: float = 0.05) -> dict:
     out: dict[str, float | list[float]] = {k: float(v) for k, v in s.items()}
     fns: dict[str, Metric] = {
         "pr_auc": pr_auc,
-        "roc_auc": lambda a, b: float(roc_auc_score(a, b)),
+        "roc_auc": roc_auc,
         "recall_at_fpr": lambda a, b: recall_at_fpr(a, b, fpr),
-        "brier": lambda a, b: float(brier_score_loss(a, np.clip(b, 0, 1))),
+        "brier": lambda a, b: float(np.mean((np.clip(b, 0, 1) - np.asarray(a)) ** 2)),
         "ece": expected_calibration_error,
     }
     for k, fn in fns.items():

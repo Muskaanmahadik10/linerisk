@@ -1,0 +1,24 @@
+{
+  "measured_utc": "2026-12-09T21:05:11Z",
+  "users": 10,
+  "duration_s": 60,
+  "hardware": "11th Gen Intel(R) Core(TM) i3-1115G4 @ 3.00GHz, 4 logical CPUs, Windows 11, Python 3.13.14",
+  "endpoints": {
+    "predict ai4i_failure (1 record, explain)": {
+      "requests": 180,
+      "failures": 0,
+      "p50_ms": 580.0,
+      "p95_ms": 930.0,
+      "p99_ms": 2754.0,
+      "rps": 3.04027756867619
+    },
+    "predict secom_yield (1 record, 590 inputs, explain)": {
+      "requests": 175,
+      "failures": 0,
+      "p50_ms": 2400.0,
+      "p95_ms": 3100.0,
+      "p99_ms": 5900.0,
+      "rps": 2.9558254139907403
+    }
+  }
+}

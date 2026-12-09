@@ -12,11 +12,27 @@ from linerisk.metrics import (
     paired_bootstrap,
     pr_auc,
     recall_at_fpr,
+    roc_auc,
     score,
     scored_with_ci,
 )
 
 COSTS = {"missed_failure": 10.0, "false_alarm": 1.0}
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_fast_pr_auc_and_roc_auc_equal_scikit_learn(seed):
+    from sklearn.metrics import average_precision_score, roc_auc_score
+
+    rng = np.random.default_rng(seed)
+    n = int(rng.integers(20, 400))
+    y = (rng.random(n) < rng.uniform(0.03, 0.5)).astype(int)
+    y[:2] = [0, 1]
+    p = rng.random(n)
+    if seed % 2:  # heavy ties, as isotonic calibration and heuristics produce
+        p = np.round(p * 5) / 5
+    assert pr_auc(y, p) == pytest.approx(average_precision_score(y, p), abs=1e-12)
+    assert roc_auc(y, p) == pytest.approx(roc_auc_score(y, p), abs=1e-12)
 
 
 def test_recall_at_fpr_respects_false_alarm_budget():

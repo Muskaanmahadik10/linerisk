@@ -1,0 +1,1835 @@
+{
+  "dataset": "secom",
+  "generated_utc": "2026-12-09T20:43:01Z",
+  "code_commit": "3174556",
+  "python": "3.13.14",
+  "seeds": {
+    "split_and_folds": 42,
+    "model_seeds": [
+      42,
+      1,
+      2,
+      3,
+      4
+    ],
+    "bootstrap": 42
+  },
+  "split": "ordered by timestamp: earliest 75% development, latest 25% test",
+  "cv": "2x repeated stratified 5-fold on the development split (10 folds)",
+  "n_bootstrap": 1000,
+  "n_dev": 1175,
+  "n_test": 392,
+  "positives_dev": 80,
+  "positives_test": 24,
+  "prevalence_dev": 0.0681,
+  "prevalence_test": 0.0612,
+  "costs_minutes": {
+    "false_alarm": 15.0,
+    "missed_failure": 150.0
+  },
+  "false_alarm_rate_for_recall": 0.05,
+  "cross_split_duplicates": {
+    "exact": 0,
+    "rounded_2dp": 0
+  },
+  "rejected_features": {
+    "timestamp": "identifies the period, not the unit; using it would let the model memorise when fails clustered"
+  },
+  "missingness_dev": {
+    "rows": 1175,
+    "columns": 590,
+    "missing_cell_share": 0.0482,
+    "columns_no_missing": 148,
+    "columns_missing_0_5pct": 390,
+    "columns_missing_5_50pct": 28,
+    "columns_missing_over_50pct": 24,
+    "columns_constant": 122
+  },
+  "dev_period": [
+    "2008-07-19 11:55:00",
+    "2008-09-29 11:13:00"
+  ],
+  "test_period": [
+    "2008-09-29 11:53:00",
+    "2008-10-17 06:07:00"
+  ],
+  "configs": {
+    "dummy_prior": {
+      "description": "Dummy: predicts the training failure rate for every unit",
+      "rung": 1,
+      "cv": {
+        "n_folds": 10,
+        "pr_auc_mean": 0.0681,
+        "pr_auc_std": 0.0,
+        "roc_auc_mean": 0.5,
+        "roc_auc_std": 0.0,
+        "recall_at_fpr_mean": 0.0,
+        "recall_at_fpr_std": 0.0,
+        "fit_seconds": 0.3
+      },
+      "cv_paired_vs_selected": {
+        "delta": 0.1186,
+        "ci95": [
+          0.0763,
+          0.191
+        ],
+        "p_value": 0.001
+      },
+      "test_uncalibrated": {
+        "pr_auc": 0.0612,
+        "roc_auc": 0.5,
+        "recall_at_fpr": 0.0,
+        "brier": 0.0575,
+        "ece": 0.054,
+        "pr_auc_ci95": [
+          0.0612,
+          0.0612
+        ],
+        "roc_auc_ci95": [
+          0.5,
+          0.5
+        ],
+        "recall_at_fpr_ci95": [
+          0.0,
+          0.0
+        ],
+        "brier_ci95": [
+          0.0575,
+          0.0575
+        ],
+        "ece_ci95": [
+          0.1154,
+          0.1154
+        ],
+        "at_own_threshold": {
+          "threshold": 0.0681,
+          "tp": 0,
+          "fp": 0,
+          "fn": 24,
+          "tn": 368,
+          "recall": 0.0,
+          "precision": 0.0,
+          "false_alarm_rate": 0.0,
+          "cost_min_per_1000": 9183.7,
+          "cost_never_alarm_min_per_1000": 9183.7,
+          "cost_always_alarm_min_per_1000": 14081.6
+        },
+        "cost_vs_trivial": {
+          "delta_min_per_1000": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "spc_limits": {
+      "description": "Heuristic: share of measurements outside 3 robust sigma of passing units",
+      "rung": 2,
+      "cv": {
+        "n_folds": 10,
+        "pr_auc_mean": 0.1631,
+        "pr_auc_std": 0.0627,
+        "roc_auc_mean": 0.5828,
+        "roc_auc_std": 0.0776,
+        "recall_at_fpr_mean": 0.1375,
+        "recall_at_fpr_std": 0.0968,
+        "fit_seconds": 2.5
+      },
+      "cv_paired_vs_selected": {
+        "delta": 0.0426,
+        "ci95": [
+          -0.0305,
+          0.1231
+        ],
+        "p_value": 0.272
+      },
+      "test_uncalibrated": {
+        "pr_auc": 0.0737,
+        "roc_auc": 0.5323,
+        "recall_at_fpr": 0.0417,
+        "brier": 0.0578,
+        "ece": 0.0289,
+        "pr_auc_ci95": [
+          0.0555,
+          0.1357
+        ],
+        "roc_auc_ci95": [
+          0.4241,
+          0.6378
+        ],
+        "recall_at_fpr_ci95": [
+          0.0,
+          0.1667
+        ],
+        "brier_ci95": [
+          0.0571,
+          0.0585
+        ],
+        "ece_ci95": [
+          0.028,
+          0.0557
+        ],
+        "at_own_threshold": {
+          "threshold": 0.0647,
+          "tp": 4,
+          "fp": 37,
+          "fn": 20,
+          "tn": 331,
+          "recall": 0.167,
+          "precision": 0.098,
+          "false_alarm_rate": 0.101,
+          "cost_min_per_1000": 9068.9,
+          "cost_never_alarm_min_per_1000": 9183.7,
+          "cost_always_alarm_min_per_1000": 14081.6
+        },
+        "cost_vs_trivial": {
+          "delta_min_per_1000": -114.7959,
+          "ci95": [
+            -1530.6122,
+            1224.4898
+          ]
+        }
+      }
+    },
+    "logreg_all": {
+      "description": "Logistic regression (L2), all cleaned features",
+      "rung": 3,
+      "cv": {
+        "n_folds": 10,
+        "pr_auc_mean": 0.1667,
+        "pr_auc_std": 0.0801,
+        "roc_auc_mean": 0.6182,
+        "roc_auc_std": 0.0681,
+        "recall_at_fpr_mean": 0.1625,
+        "recall_at_fpr_std": 0.0986,
+        "fit_seconds": 1.9
+      },
+      "cv_paired_vs_selected": {
+        "delta": 0.0762,
+        "ci95": [
+          0.0225,
+          0.1431
+        ],
+        "p_value": 0.008
+      },
+      "test_uncalibrated": {
+        "pr_auc": 0.0958,
+        "roc_auc": 0.6655,
+        "recall_at_fpr": 0.0417,
+        "brier": 0.0963,
+        "ece": 0.096,
+        "pr_auc_ci95": [
+          0.0756,
+          0.1463
+        ],
+        "roc_auc_ci95": [
+          0.5694,
+          0.7597
+        ],
+        "recall_at_fpr_ci95": [
+          0.0,
+          0.1667
+        ],
+        "brier_ci95": [
+          0.08,
+          0.1124
+        ],
+        "ece_ci95": [
+          0.0714,
+          0.1213
+        ],
+        "at_own_threshold": {
+          "threshold": 0.499,
+          "tp": 2,
+          "fp": 23,
+          "fn": 22,
+          "tn": 345,
+          "recall": 0.083,
+          "precision": 0.08,
+          "false_alarm_rate": 0.062,
+          "cost_min_per_1000": 9298.5,
+          "cost_never_alarm_min_per_1000": 9183.7,
+          "cost_always_alarm_min_per_1000": 14081.6
+        },
+        "cost_vs_trivial": {
+          "delta_min_per_1000": 114.7959,
+          "ci95": [
+            -1071.4286,
+            994.898
+          ]
+        }
+      }
+    },
+    "logreg_l1select": {
+      "description": "Logistic regression on L1-selected features",
+      "rung": 3,
+      "cv": {
+        "n_folds": 10,
+        "pr_auc_mean": 0.1465,
+        "pr_auc_std": 0.0554,
+        "roc_auc_mean": 0.6022,
+        "roc_auc_std": 0.0616,
+        "recall_at_fpr_mean": 0.1437,
+        "recall_at_fpr_std": 0.0836,
+        "fit_seconds": 2.3
+      },
+      "cv_paired_vs_selected": {
+        "delta": 0.0862,
+        "ci95": [
+          0.0358,
+          0.1509
+        ],
+        "p_value": 0.002
+      },
+      "test_uncalibrated": {
+        "pr_auc": 0.1029,
+        "roc_auc": 0.6381,
+        "recall_at_fpr": 0.0417,
+        "brier": 0.1202,
+        "ece": 0.1437,
+        "pr_auc_ci95": [
+          0.0701,
+          0.2116
+        ],
+        "roc_auc_ci95": [
+          0.5489,
+          0.727
+        ],
+        "recall_at_fpr_ci95": [
+          0.0,
+          0.1667
+        ],
+        "brier_ci95": [
+          0.1012,
+          0.1388
+        ],
+        "ece_ci95": [
+          0.1159,
+          0.1737
+        ],
+        "at_own_threshold": {
+          "threshold": 0.8926,
+          "tp": 1,
+          "fp": 8,
+          "fn": 23,
+          "tn": 360,
+          "recall": 0.042,
+          "precision": 0.111,
+          "false_alarm_rate": 0.022,
+          "cost_min_per_1000": 9107.1,
+          "cost_never_alarm_min_per_1000": 9183.7,
+          "cost_always_alarm_min_per_1000": 14081.6
+        },
+        "cost_vs_trivial": {
+          "delta_min_per_1000": -76.5306,
+          "ci95": [
+            -918.3673,
+            459.1837
+          ]
+        }
+      }
+    },
+    "rf_all": {
+      "description": "Random forest, all cleaned features",
+      "rung": 4,
+      "cv": {
+        "n_folds": 10,
+        "pr_auc_mean": 0.2328,
+        "pr_auc_std": 0.0928,
+        "roc_auc_mean": 0.7682,
+        "roc_auc_std": 0.0614,
+        "recall_at_fpr_mean": 0.2375,
+        "recall_at_fpr_std": 0.1012,
+        "fit_seconds": 16.8
+      },
+      "cv_paired_vs_selected": null,
+      "test_uncalibrated": {
+        "pr_auc": 0.0782,
+        "roc_auc": 0.5951,
+        "recall_at_fpr": 0.0,
+        "brier": 0.0578,
+        "ece": 0.0423,
+        "pr_auc_ci95": [
+          0.0633,
+          0.1118
+        ],
+        "roc_auc_ci95": [
+          0.4863,
+          0.6971
+        ],
+        "recall_at_fpr_ci95": [
+          0.0,
+          0.0
+        ],
+        "brier_ci95": [
+          0.0569,
+          0.0587
+        ],
+        "ece_ci95": [
+          0.0379,
+          0.0668
+        ],
+        "at_own_threshold": {
+          "threshold": 0.091,
+          "tp": 4,
+          "fp": 59,
+          "fn": 20,
+          "tn": 309,
+          "recall": 0.167,
+          "precision": 0.063,
+          "false_alarm_rate": 0.16,
+          "cost_min_per_1000": 9910.7,
+          "cost_never_alarm_min_per_1000": 9183.7,
+          "cost_always_alarm_min_per_1000": 14081.6
+        },
+        "cost_vs_trivial": {
+          "delta_min_per_1000": 727.0408,
+          "ci95": [
+            -765.3061,
+            2067.2832
+          ]
+        }
+      }
+    },
+    "lgbm_all": {
+      "description": "LightGBM, all cleaned features",
+      "rung": 4,
+      "cv": {
+        "n_folds": 10,
+        "pr_auc_mean": 0.2109,
+        "pr_auc_std": 0.0654,
+        "roc_auc_mean": 0.733,
+        "roc_auc_std": 0.0611,
+        "recall_at_fpr_mean": 0.225,
+        "recall_at_fpr_std": 0.1186,
+        "fit_seconds": 12.2
+      },
+      "cv_paired_vs_selected": {
+        "delta": 0.0243,
+        "ci95": [
+          -0.0176,
+          0.0682
+        ],
+        "p_value": 0.214
+      },
+      "test_uncalibrated": {
+        "pr_auc": 0.0754,
+        "roc_auc": 0.5949,
+        "recall_at_fpr": 0.0,
+        "brier": 0.0613,
+        "ece": 0.0585,
+        "pr_auc_ci95": [
+          0.0621,
+          0.1084
+        ],
+        "roc_auc_ci95": [
+          0.4915,
+          0.6933
+        ],
+        "recall_at_fpr_ci95": [
+          0.0,
+          0.0833
+        ],
+        "brier_ci95": [
+          0.0605,
+          0.0622
+        ],
+        "ece_ci95": [
+          0.0493,
+          0.0665
+        ],
+        "at_own_threshold": {
+          "threshold": 0.015,
+          "tp": 4,
+          "fp": 71,
+          "fn": 20,
+          "tn": 297,
+          "recall": 0.167,
+          "precision": 0.053,
+          "false_alarm_rate": 0.193,
+          "cost_min_per_1000": 10369.9,
+          "cost_never_alarm_min_per_1000": 9183.7,
+          "cost_always_alarm_min_per_1000": 14081.6
+        },
+        "cost_vs_trivial": {
+          "delta_min_per_1000": 1186.2245,
+          "ci95": [
+            -420.9184,
+            2563.7755
+          ]
+        }
+      }
+    },
+    "lgbm_anova40": {
+      "description": "LightGBM on the 40 best ANOVA-F features",
+      "rung": 4,
+      "cv": {
+        "n_folds": 10,
+        "pr_auc_mean": 0.2089,
+        "pr_auc_std": 0.0521,
+        "roc_auc_mean": 0.729,
+        "roc_auc_std": 0.0579,
+        "recall_at_fpr_mean": 0.1938,
+        "recall_at_fpr_std": 0.1081,
+        "fit_seconds": 4.3
+      },
+      "cv_paired_vs_selected": {
+        "delta": 0.0027,
+        "ci95": [
+          -0.0532,
+          0.05
+        ],
+        "p_value": 0.848
+      },
+      "test_uncalibrated": {
+        "pr_auc": 0.0836,
+        "roc_auc": 0.5701,
+        "recall_at_fpr": 0.0417,
+        "brier": 0.0626,
+        "ece": 0.0525,
+        "pr_auc_ci95": [
+          0.0611,
+          0.1603
+        ],
+        "roc_auc_ci95": [
+          0.445,
+          0.6927
+        ],
+        "recall_at_fpr_ci95": [
+          0.0,
+          0.125
+        ],
+        "brier_ci95": [
+          0.0587,
+          0.0676
+        ],
+        "ece_ci95": [
+          0.043,
+          0.0724
+        ],
+        "at_own_threshold": {
+          "threshold": 0.0583,
+          "tp": 3,
+          "fp": 42,
+          "fn": 21,
+          "tn": 326,
+          "recall": 0.125,
+          "precision": 0.067,
+          "false_alarm_rate": 0.114,
+          "cost_min_per_1000": 9642.9,
+          "cost_never_alarm_min_per_1000": 9183.7,
+          "cost_always_alarm_min_per_1000": 14081.6
+        },
+        "cost_vs_trivial": {
+          "delta_min_per_1000": 459.1837,
+          "ci95": [
+            -881.0587,
+            1568.8776
+          ]
+        }
+      }
+    },
+    "lgbm_smote": {
+      "description": "LightGBM, SMOTE oversampling instead of class weights",
+      "rung": 4,
+      "cv": {
+        "n_folds": 10,
+        "pr_auc_mean": 0.2178,
+        "pr_auc_std": 0.0796,
+        "roc_auc_mean": 0.7321,
+        "roc_auc_std": 0.0797,
+        "recall_at_fpr_mean": 0.2062,
+        "recall_at_fpr_std": 0.0934,
+        "fit_seconds": 23.8
+      },
+      "cv_paired_vs_selected": {
+        "delta": 0.014,
+        "ci95": [
+          -0.024,
+          0.0507
+        ],
+        "p_value": 0.38
+      },
+      "test_uncalibrated": {
+        "pr_auc": 0.0966,
+        "roc_auc": 0.5873,
+        "recall_at_fpr": 0.125,
+        "brier": 0.0598,
+        "ece": 0.0416,
+        "pr_auc_ci95": [
+          0.0653,
+          0.1827
+        ],
+        "roc_auc_ci95": [
+          0.4591,
+          0.7112
+        ],
+        "recall_at_fpr_ci95": [
+          0.0,
+          0.3333
+        ],
+        "brier_ci95": [
+          0.0582,
+          0.0612
+        ],
+        "ece_ci95": [
+          0.0403,
+          0.0557
+        ],
+        "at_own_threshold": {
+          "threshold": 0.0672,
+          "tp": 2,
+          "fp": 15,
+          "fn": 22,
+          "tn": 353,
+          "recall": 0.083,
+          "precision": 0.118,
+          "false_alarm_rate": 0.041,
+          "cost_min_per_1000": 8992.3,
+          "cost_never_alarm_min_per_1000": 9183.7,
+          "cost_always_alarm_min_per_1000": 14081.6
+        },
+        "cost_vs_trivial": {
+          "delta_min_per_1000": -191.3265,
+          "ci95": [
+            -1416.773,
+            688.7755
+          ]
+        }
+      }
+    }
+  },
+  "selected": "rf_all",
+  "best_linear": "logreg_all",
+  "selection_rule": "highest mean cross-validated PR-AUC among linear and tree models (rungs 3-4)",
+  "calibration": {
+    "oof_scores": {
+      "none": {
+        "pr_auc": 0.1867,
+        "roc_auc": 0.7615,
+        "recall_at_fpr": 0.25,
+        "brier": 0.06,
+        "ece": 0.0252
+      },
+      "sigmoid": {
+        "pr_auc": 0.1928,
+        "roc_auc": 0.7604,
+        "recall_at_fpr": 0.2625,
+        "brier": 0.0601,
+        "ece": 0.0245
+      },
+      "isotonic": {
+        "pr_auc": 0.1538,
+        "roc_auc": 0.7374,
+        "recall_at_fpr": 0.15,
+        "brier": 0.0603,
+        "ece": 0.0196
+      }
+    },
+    "chosen": "none",
+    "rule": "lowest out-of-fold Brier score"
+  },
+  "threshold": {
+    "value": 0.091,
+    "rule": "minimise 150 min x missed failures + 15 min x false alarms on development OOF predictions",
+    "dev_oof": {
+      "threshold": 0.091,
+      "tp": 64,
+      "fp": 380,
+      "fn": 16,
+      "tn": 715,
+      "recall": 0.8,
+      "precision": 0.144,
+      "false_alarm_rate": 0.347,
+      "cost_min_per_1000": 6893.6,
+      "cost_never_alarm_min_per_1000": 10212.8,
+      "cost_always_alarm_min_per_1000": 13978.7
+    }
+  },
+  "test": {
+    "pr_auc": 0.0782,
+    "roc_auc": 0.5951,
+    "recall_at_fpr": 0.0,
+    "brier": 0.0578,
+    "ece": 0.0423,
+    "pr_auc_ci95": [
+      0.0633,
+      0.1118
+    ],
+    "roc_auc_ci95": [
+      0.4863,
+      0.6971
+    ],
+    "recall_at_fpr_ci95": [
+      0.0,
+      0.0
+    ],
+    "brier_ci95": [
+      0.0569,
+      0.0587
+    ],
+    "ece_ci95": [
+      0.0379,
+      0.0668
+    ],
+    "model_seed": 42,
+    "across_seeds": {
+      "pr_auc": {
+        "mean": 0.0841,
+        "std": 0.0118
+      },
+      "roc_auc": {
+        "mean": 0.591,
+        "std": 0.0148
+      },
+      "recall_at_fpr": {
+        "mean": 0.0583,
+        "std": 0.0697
+      },
+      "brier": {
+        "mean": 0.0575,
+        "std": 0.0003
+      },
+      "ece": {
+        "mean": 0.0336,
+        "std": 0.0083
+      }
+    },
+    "n_seeds": 5,
+    "at_threshold": {
+      "threshold": 0.091,
+      "tp": 4,
+      "fp": 59,
+      "fn": 20,
+      "tn": 309,
+      "recall": 0.167,
+      "precision": 0.063,
+      "false_alarm_rate": 0.16,
+      "cost_min_per_1000": 9910.7,
+      "cost_never_alarm_min_per_1000": 9183.7,
+      "cost_always_alarm_min_per_1000": 14081.6
+    },
+    "cost_vs_trivial": {
+      "delta_min_per_1000": 727.0408,
+      "ci95": [
+        -765.3061,
+        2067.2832
+      ]
+    }
+  },
+  "ladder": [
+    {
+      "rung": 1,
+      "rung_name": "dummy",
+      "config": "dummy_prior",
+      "calibrated": false,
+      "test": {
+        "pr_auc": 0.0612,
+        "roc_auc": 0.5,
+        "recall_at_fpr": 0.0,
+        "brier": 0.0575,
+        "ece": 0.054,
+        "pr_auc_ci95": [
+          0.0612,
+          0.0612
+        ],
+        "roc_auc_ci95": [
+          0.5,
+          0.5
+        ],
+        "recall_at_fpr_ci95": [
+          0.0,
+          0.0
+        ],
+        "brier_ci95": [
+          0.0575,
+          0.0575
+        ],
+        "ece_ci95": [
+          0.1154,
+          0.1154
+        ]
+      }
+    },
+    {
+      "rung": 2,
+      "rung_name": "domain heuristic",
+      "config": "spc_limits",
+      "calibrated": false,
+      "test": {
+        "pr_auc": 0.0737,
+        "roc_auc": 0.5323,
+        "recall_at_fpr": 0.0417,
+        "brier": 0.0578,
+        "ece": 0.0289,
+        "pr_auc_ci95": [
+          0.0555,
+          0.1357
+        ],
+        "roc_auc_ci95": [
+          0.4241,
+          0.6378
+        ],
+        "recall_at_fpr_ci95": [
+          0.0,
+          0.1667
+        ],
+        "brier_ci95": [
+          0.0571,
+          0.0585
+        ],
+        "ece_ci95": [
+          0.028,
+          0.0557
+        ]
+      },
+      "vs_rung_below": {
+        "below": "dummy_prior",
+        "delta": 0.0124,
+        "ci95": [
+          -0.0057,
+          0.0745
+        ],
+        "p_value": 0.21
+      }
+    },
+    {
+      "rung": 3,
+      "rung_name": "linear model",
+      "config": "logreg_all",
+      "calibrated": false,
+      "test": {
+        "pr_auc": 0.0958,
+        "roc_auc": 0.6655,
+        "recall_at_fpr": 0.0417,
+        "brier": 0.0963,
+        "ece": 0.096,
+        "pr_auc_ci95": [
+          0.0756,
+          0.1463
+        ],
+        "roc_auc_ci95": [
+          0.5694,
+          0.7597
+        ],
+        "recall_at_fpr_ci95": [
+          0.0,
+          0.1667
+        ],
+        "brier_ci95": [
+          0.08,
+          0.1124
+        ],
+        "ece_ci95": [
+          0.0714,
+          0.1213
+        ]
+      },
+      "vs_rung_below": {
+        "below": "spc_limits",
+        "delta": 0.0221,
+        "ci95": [
+          -0.0284,
+          0.0691
+        ],
+        "p_value": 0.286
+      }
+    },
+    {
+      "rung": 4,
+      "rung_name": "gradient boosting / trees",
+      "config": "rf_all",
+      "calibrated": false,
+      "test": {
+        "pr_auc": 0.0782,
+        "roc_auc": 0.5951,
+        "recall_at_fpr": 0.0,
+        "brier": 0.0578,
+        "ece": 0.0423,
+        "pr_auc_ci95": [
+          0.0633,
+          0.1118
+        ],
+        "roc_auc_ci95": [
+          0.4863,
+          0.6971
+        ],
+        "recall_at_fpr_ci95": [
+          0.0,
+          0.0
+        ],
+        "brier_ci95": [
+          0.0569,
+          0.0587
+        ],
+        "ece_ci95": [
+          0.0379,
+          0.0668
+        ]
+      },
+      "vs_rung_below": {
+        "below": "logreg_all",
+        "delta": -0.0175,
+        "ci95": [
+          -0.062,
+          0.0138
+        ],
+        "p_value": 0.21
+      }
+    }
+  ],
+  "references": {},
+  "ship_criteria": {
+    "1_pr_auc_ci_above_prevalence": true,
+    "2_beats_heuristic_p_lt_0.05": false,
+    "2_beats_linear_p_lt_0.05": false,
+    "3_cost_ci_below_trivial": false,
+    "4_ece_below_0.05": true,
+    "ready_to_ship": false,
+    "vs_heuristic": {
+      "delta": 0.0046,
+      "ci95": [
+        -0.0534,
+        0.0391
+      ],
+      "p_value": 0.802
+    },
+    "vs_linear": {
+      "delta": -0.0175,
+      "ci95": [
+        -0.062,
+        0.0138
+      ],
+      "p_value": 0.21
+    }
+  },
+  "ablations": {
+    "- class weights": {
+      "cv_oof_pr_auc": 0.1728,
+      "delta_vs_full": {
+        "delta": -0.0139,
+        "ci95": [
+          -0.0579,
+          0.0257
+        ],
+        "p_value": 0.408
+      }
+    },
+    "- sparse-column drop": {
+      "cv_oof_pr_auc": 0.1579,
+      "delta_vs_full": {
+        "delta": -0.0288,
+        "ci95": [
+          -0.0632,
+          -0.0095
+        ],
+        "p_value": 0.001
+      }
+    },
+    "- correlation filter": {
+      "cv_oof_pr_auc": 0.1772,
+      "delta_vs_full": {
+        "delta": -0.0095,
+        "ci95": [
+          -0.0442,
+          0.0137
+        ],
+        "p_value": 0.414
+      }
+    }
+  },
+  "ablations_full_cv_oof_pr_auc": 0.1867,
+  "slices": {
+    "by": "number of missing measurements per unit (tercile cut points from development)",
+    "segments": {
+      "<= 24 missing": {
+        "n": 311,
+        "positives": 23,
+        "prevalence": 0.074,
+        "pr_auc": 0.099,
+        "pr_auc_ci95": [
+          0.0812,
+          0.1413
+        ],
+        "recall_at_threshold": 0.1739,
+        "false_alarm_rate_at_threshold": 0.1667
+      },
+      "25-32 missing": {
+        "n": 46,
+        "positives": 1,
+        "prevalence": 0.0217,
+        "recall_at_threshold": 0.0,
+        "false_alarm_rate_at_threshold": 0.1556
+      },
+      "> 32 missing": {
+        "n": 35,
+        "positives": 0,
+        "prevalence": 0.0,
+        "false_alarm_rate_at_threshold": 0.1143
+      }
+    }
+  },
+  "error_examples": {
+    "threshold": 0.091,
+    "missed_failures": [
+      {
+        "row": 1211,
+        "p": 0.0247,
+        "top_reasons": [
+          {
+            "feature": "f059",
+            "contribution": -0.0476,
+            "units": "probability",
+            "model_input_value": -0.6764,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f129",
+            "contribution": -0.0206,
+            "units": "probability",
+            "model_input_value": -1.0425,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f460",
+            "contribution": -0.0192,
+            "units": "probability",
+            "model_input_value": -1.1976,
+            "direction": "lowers risk"
+          }
+        ],
+        "timestamp": "2008-10-01 05:56:00",
+        "n_missing": 28
+      },
+      {
+        "row": 1185,
+        "p": 0.0433,
+        "top_reasons": [
+          {
+            "feature": "f059",
+            "contribution": -0.0489,
+            "units": "probability",
+            "model_input_value": -0.6711,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f129",
+            "contribution": -0.0256,
+            "units": "probability",
+            "model_input_value": -1.6754,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f205",
+            "contribution": -0.0137,
+            "units": "probability",
+            "model_input_value": -0.327,
+            "direction": "lowers risk"
+          }
+        ],
+        "timestamp": "2008-09-29 21:48:00",
+        "n_missing": 16
+      },
+      {
+        "row": 1342,
+        "p": 0.0477,
+        "top_reasons": [
+          {
+            "feature": "f059",
+            "contribution": -0.0509,
+            "units": "probability",
+            "model_input_value": -0.4997,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f091",
+            "contribution": -0.0152,
+            "units": "probability",
+            "model_input_value": 1.8514,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f205",
+            "contribution": -0.0143,
+            "units": "probability",
+            "model_input_value": -0.2687,
+            "direction": "lowers risk"
+          }
+        ],
+        "timestamp": "2008-10-06 03:50:00",
+        "n_missing": 20
+      },
+      {
+        "row": 1302,
+        "p": 0.0484,
+        "top_reasons": [
+          {
+            "feature": "f059",
+            "contribution": -0.034,
+            "units": "probability",
+            "model_input_value": -0.2801,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f129",
+            "contribution": -0.0201,
+            "units": "probability",
+            "model_input_value": -0.9566,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f460",
+            "contribution": -0.0191,
+            "units": "probability",
+            "model_input_value": -1.0128,
+            "direction": "lowers risk"
+          }
+        ],
+        "timestamp": "2008-10-04 23:18:00",
+        "n_missing": 16
+      },
+      {
+        "row": 1238,
+        "p": 0.0504,
+        "top_reasons": [
+          {
+            "feature": "f059",
+            "contribution": -0.055,
+            "units": "probability",
+            "model_input_value": -0.3779,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f079",
+            "contribution": -0.0164,
+            "units": "probability",
+            "model_input_value": -1.1645,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f563",
+            "contribution": -0.0123,
+            "units": "probability",
+            "model_input_value": 1.0492,
+            "direction": "lowers risk"
+          }
+        ],
+        "timestamp": "2008-10-02 09:10:00",
+        "n_missing": 8
+      },
+      {
+        "row": 1189,
+        "p": 0.0517,
+        "top_reasons": [
+          {
+            "feature": "f033",
+            "contribution": -0.0279,
+            "units": "probability",
+            "model_input_value": -0.4881,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f247",
+            "contribution": -0.0256,
+            "units": "probability",
+            "model_input_value": -0.5529,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f129",
+            "contribution": -0.0168,
+            "units": "probability",
+            "model_input_value": -1.6754,
+            "direction": "lowers risk"
+          }
+        ],
+        "timestamp": "2008-09-30 02:44:00",
+        "n_missing": 12
+      },
+      {
+        "row": 1443,
+        "p": 0.0675,
+        "top_reasons": [
+          {
+            "feature": "f059",
+            "contribution": -0.0434,
+            "units": "probability",
+            "model_input_value": -0.9845,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f033",
+            "contribution": -0.0371,
+            "units": "probability",
+            "model_input_value": -0.4268,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f172",
+            "contribution": -0.0127,
+            "units": "probability",
+            "model_input_value": -1.6571,
+            "direction": "lowers risk"
+          }
+        ],
+        "timestamp": "2008-10-09 15:55:00",
+        "n_missing": 24
+      },
+      {
+        "row": 1325,
+        "p": 0.0692,
+        "top_reasons": [
+          {
+            "feature": "f059",
+            "contribution": -0.0517,
+            "units": "probability",
+            "model_input_value": -0.5689,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f460",
+            "contribution": -0.021,
+            "units": "probability",
+            "model_input_value": -1.4097,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f144",
+            "contribution": -0.0113,
+            "units": "probability",
+            "model_input_value": 2.6388,
+            "direction": "lowers risk"
+          }
+        ],
+        "timestamp": "2008-10-05 15:35:00",
+        "n_missing": 20
+      },
+      {
+        "row": 1400,
+        "p": 0.071,
+        "top_reasons": [
+          {
+            "feature": "f059",
+            "contribution": -0.0467,
+            "units": "probability",
+            "model_input_value": -0.6275,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f172",
+            "contribution": -0.0115,
+            "units": "probability",
+            "model_input_value": -1.9758,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f079",
+            "contribution": -0.0103,
+            "units": "probability",
+            "model_input_value": -1.6753,
+            "direction": "lowers risk"
+          }
+        ],
+        "timestamp": "2008-10-07 13:10:00",
+        "n_missing": 12
+      },
+      {
+        "row": 1363,
+        "p": 0.0722,
+        "top_reasons": [
+          {
+            "feature": "f059",
+            "contribution": -0.0538,
+            "units": "probability",
+            "model_input_value": -0.4207,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f079",
+            "contribution": -0.0142,
+            "units": "probability",
+            "model_input_value": -1.4386,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f562",
+            "contribution": -0.0112,
+            "units": "probability",
+            "model_input_value": 1.7908,
+            "direction": "lowers risk"
+          }
+        ],
+        "timestamp": "2008-10-06 13:38:00",
+        "n_missing": 16
+      }
+    ],
+    "false_alarms": [
+      {
+        "row": 1326,
+        "p": 0.174,
+        "top_reasons": [
+          {
+            "feature": "f059",
+            "contribution": 0.0209,
+            "units": "probability",
+            "model_input_value": 0.1536,
+            "direction": "raises risk"
+          },
+          {
+            "feature": "f488",
+            "contribution": -0.0199,
+            "units": "probability",
+            "model_input_value": 1.8693,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f079",
+            "contribution": -0.0153,
+            "units": "probability",
+            "model_input_value": -1.3597,
+            "direction": "lowers risk"
+          }
+        ],
+        "timestamp": "2008-10-05 16:15:00",
+        "n_missing": 8
+      },
+      {
+        "row": 1397,
+        "p": 0.1627,
+        "top_reasons": [
+          {
+            "feature": "f213",
+            "contribution": -0.0215,
+            "units": "probability",
+            "model_input_value": -0.6935,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f172",
+            "contribution": -0.0196,
+            "units": "probability",
+            "model_input_value": -1.9574,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f144",
+            "contribution": -0.0169,
+            "units": "probability",
+            "model_input_value": 1.2705,
+            "direction": "lowers risk"
+          }
+        ],
+        "timestamp": "2008-10-07 11:16:00",
+        "n_missing": 20
+      },
+      {
+        "row": 1458,
+        "p": 0.1521,
+        "top_reasons": [
+          {
+            "feature": "f059",
+            "contribution": -0.0466,
+            "units": "probability",
+            "model_input_value": -0.6567,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f079",
+            "contribution": -0.0166,
+            "units": "probability",
+            "model_input_value": -1.3514,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f121",
+            "contribution": -0.0131,
+            "units": "probability",
+            "model_input_value": -1.1737,
+            "direction": "lowers risk"
+          }
+        ],
+        "timestamp": "2008-10-11 07:39:00",
+        "n_missing": 28
+      },
+      {
+        "row": 1435,
+        "p": 0.1418,
+        "top_reasons": [
+          {
+            "feature": "f065",
+            "contribution": 0.021,
+            "units": "probability",
+            "model_input_value": 2.7616,
+            "direction": "raises risk"
+          },
+          {
+            "feature": "f488",
+            "contribution": -0.0167,
+            "units": "probability",
+            "model_input_value": 1.7378,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f205",
+            "contribution": -0.0145,
+            "units": "probability",
+            "model_input_value": -0.2646,
+            "direction": "lowers risk"
+          }
+        ],
+        "timestamp": "2008-10-08 23:13:00",
+        "n_missing": 16
+      },
+      {
+        "row": 1304,
+        "p": 0.1387,
+        "top_reasons": [
+          {
+            "feature": "f121",
+            "contribution": -0.0173,
+            "units": "probability",
+            "model_input_value": -1.511,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f213",
+            "contribution": -0.0151,
+            "units": "probability",
+            "model_input_value": -0.5261,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f059",
+            "contribution": -0.015,
+            "units": "probability",
+            "model_input_value": -0.2343,
+            "direction": "lowers risk"
+          }
+        ],
+        "timestamp": "2008-10-05 00:33:00",
+        "n_missing": 16
+      },
+      {
+        "row": 1223,
+        "p": 0.1369,
+        "top_reasons": [
+          {
+            "feature": "f019",
+            "contribution": -0.0186,
+            "units": "probability",
+            "model_input_value": -0.7333,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f182",
+            "contribution": -0.0185,
+            "units": "probability",
+            "model_input_value": 1.8895,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f563",
+            "contribution": -0.0172,
+            "units": "probability",
+            "model_input_value": 2.9008,
+            "direction": "lowers risk"
+          }
+        ],
+        "timestamp": "2008-10-01 22:47:00",
+        "n_missing": 16
+      },
+      {
+        "row": 1192,
+        "p": 0.1366,
+        "top_reasons": [
+          {
+            "feature": "f121",
+            "contribution": -0.0193,
+            "units": "probability",
+            "model_input_value": -1.511,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f059",
+            "contribution": 0.0168,
+            "units": "probability",
+            "model_input_value": 0.1447,
+            "direction": "raises risk"
+          },
+          {
+            "feature": "f124",
+            "contribution": -0.0108,
+            "units": "probability",
+            "model_input_value": -2.1917,
+            "direction": "lowers risk"
+          }
+        ],
+        "timestamp": "2008-09-30 08:44:00",
+        "n_missing": 8
+      },
+      {
+        "row": 1230,
+        "p": 0.1355,
+        "top_reasons": [
+          {
+            "feature": "f182",
+            "contribution": -0.0181,
+            "units": "probability",
+            "model_input_value": 11.31,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f144",
+            "contribution": -0.0123,
+            "units": "probability",
+            "model_input_value": 1.9966,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f079",
+            "contribution": -0.0115,
+            "units": "probability",
+            "model_input_value": -1.9287,
+            "direction": "lowers risk"
+          }
+        ],
+        "timestamp": "2008-10-02 04:23:00",
+        "n_missing": 28
+      },
+      {
+        "row": 1344,
+        "p": 0.1344,
+        "top_reasons": [
+          {
+            "feature": "f182",
+            "contribution": -0.0158,
+            "units": "probability",
+            "model_input_value": 1.9781,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f200",
+            "contribution": -0.0123,
+            "units": "probability",
+            "model_input_value": -1.3018,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f205",
+            "contribution": -0.0119,
+            "units": "probability",
+            "model_input_value": -0.2476,
+            "direction": "lowers risk"
+          }
+        ],
+        "timestamp": "2008-10-06 04:26:00",
+        "n_missing": 24
+      },
+      {
+        "row": 1253,
+        "p": 0.1318,
+        "top_reasons": [
+          {
+            "feature": "f460",
+            "contribution": -0.0265,
+            "units": "probability",
+            "model_input_value": -1.1757,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f562",
+            "contribution": -0.0134,
+            "units": "probability",
+            "model_input_value": 1.6626,
+            "direction": "lowers risk"
+          },
+          {
+            "feature": "f000",
+            "contribution": -0.0113,
+            "units": "probability",
+            "model_input_value": 0.2135,
+            "direction": "lowers risk"
+          }
+        ],
+        "timestamp": "2008-10-02 20:54:00",
+        "n_missing": 12
+      }
+    ]
+  },
+  "explanations": {
+    "method": "TreeSHAP (LightGBM pred_contrib or shap.TreeExplainer) or coefficient x standardised value; uncalibrated model; mean |value| on the test split",
+    "units": "probability",
+    "model_input_features": 274,
+    "top_features": [
+      {
+        "feature": "f059",
+        "mean_abs_contribution": 0.0343
+      },
+      {
+        "feature": "f033",
+        "mean_abs_contribution": 0.0102
+      },
+      {
+        "feature": "f205",
+        "mean_abs_contribution": 0.0073
+      },
+      {
+        "feature": "f103",
+        "mean_abs_contribution": 0.0066
+      },
+      {
+        "feature": "f460",
+        "mean_abs_contribution": 0.0061
+      },
+      {
+        "feature": "f079",
+        "mean_abs_contribution": 0.0061
+      },
+      {
+        "feature": "f290",
+        "mean_abs_contribution": 0.0061
+      },
+      {
+        "feature": "f247",
+        "mean_abs_contribution": 0.0061
+      },
+      {
+        "feature": "f065",
+        "mean_abs_contribution": 0.0061
+      },
+      {
+        "feature": "f468",
+        "mean_abs_contribution": 0.0059
+      },
+      {
+        "feature": "f144",
+        "mean_abs_contribution": 0.0058
+      },
+      {
+        "feature": "f028",
+        "mean_abs_contribution": 0.0055
+      },
+      {
+        "feature": "f064",
+        "mean_abs_contribution": 0.0052
+      },
+      {
+        "feature": "f000",
+        "mean_abs_contribution": 0.0052
+      },
+      {
+        "feature": "f129",
+        "mean_abs_contribution": 0.0049
+      }
+    ]
+  },
+  "drift_dev_vs_test": {
+    "rows": 392,
+    "features_checked": 468,
+    "features_moderate_shift": 122,
+    "features_large_shift": 256,
+    "top": [
+      {
+        "feature": "f109",
+        "psi": 3.4
+      },
+      {
+        "feature": "f116",
+        "psi": 3.067
+      },
+      {
+        "feature": "f080",
+        "psi": 2.992
+      },
+      {
+        "feature": "f111",
+        "psi": 2.452
+      },
+      {
+        "feature": "f383",
+        "psi": 2.357
+      },
+      {
+        "feature": "f517",
+        "psi": 2.307
+      },
+      {
+        "feature": "f245",
+        "psi": 2.269
+      },
+      {
+        "feature": "f110",
+        "psi": 2.22
+      },
+      {
+        "feature": "f487",
+        "psi": 2.17
+      },
+      {
+        "feature": "f382",
+        "psi": 2.131
+      }
+    ],
+    "note": "PSI > 0.25 is a conventional 'large shift' flag, not a significance test; small batches are noisy.",
+    "adversarial_auc_dev_vs_test": 0.9929,
+    "score_psi_dev_oof_vs_test": 0.662
+  },
+  "backtest": {
+    "blocks": [
+      {
+        "block": 2,
+        "rows": [
+          522,
+          782
+        ],
+        "n": 261,
+        "positives": 6,
+        "prevalence": 0.023,
+        "label": "29 Aug-11 Sep",
+        "static": {
+          "pr_auc": 0.0341,
+          "pr_auc_ci95": [
+            0.0193,
+            0.1108
+          ]
+        },
+        "expanding": {
+          "pr_auc": 0.0341,
+          "pr_auc_ci95": [
+            0.0193,
+            0.1108
+          ]
+        },
+        "share_features_psi_gt_0.25": 0.4159,
+        "retrain_trigger_fired": true
+      },
+      {
+        "block": 3,
+        "rows": [
+          783,
+          1043
+        ],
+        "n": 261,
+        "positives": 10,
+        "prevalence": 0.0383,
+        "label": "11 Sep-23 Sep",
+        "static": {
+          "pr_auc": 0.1169,
+          "pr_auc_ci95": [
+            0.0528,
+            0.3404
+          ]
+        },
+        "expanding": {
+          "pr_auc": 0.1604,
+          "pr_auc_ci95": [
+            0.0359,
+            0.382
+          ]
+        },
+        "share_features_psi_gt_0.25": 0.5686,
+        "retrain_trigger_fired": true
+      },
+      {
+        "block": 4,
+        "rows": [
+          1044,
+          1304
+        ],
+        "n": 261,
+        "positives": 13,
+        "prevalence": 0.0498,
+        "label": "23 Sep-05 Oct",
+        "static": {
+          "pr_auc": 0.0784,
+          "pr_auc_ci95": [
+            0.0501,
+            0.1844
+          ]
+        },
+        "expanding": {
+          "pr_auc": 0.0567,
+          "pr_auc_ci95": [
+            0.0433,
+            0.1106
+          ]
+        },
+        "share_features_psi_gt_0.25": 0.5796,
+        "retrain_trigger_fired": true
+      },
+      {
+        "block": 5,
+        "rows": [
+          1305,
+          1566
+        ],
+        "n": 262,
+        "positives": 14,
+        "prevalence": 0.0534,
+        "label": "05 Oct-17 Oct",
+        "static": {
+          "pr_auc": 0.1893,
+          "pr_auc_ci95": [
+            0.0839,
+            0.3866
+          ]
+        },
+        "expanding": {
+          "pr_auc": 0.1448,
+          "pr_auc_ci95": [
+            0.0824,
+            0.345
+          ]
+        },
+        "share_features_psi_gt_0.25": 0.6858,
+        "retrain_trigger_fired": true
+      }
+    ],
+    "training_window": "blocks 0-1 (rows 0-521)",
+    "trigger_rule": "retrain when more than 20% of input features have PSI > 0.25 against the training window"
+  },
+  "random_split_comparison": {
+    "pr_auc": 0.2068,
+    "roc_auc": 0.8067,
+    "recall_at_fpr": 0.3462,
+    "brier": 0.0582,
+    "ece": 0.049,
+    "pr_auc_ci95": [
+      0.1455,
+      0.3453
+    ],
+    "roc_auc_ci95": [
+      0.723,
+      0.8773
+    ],
+    "recall_at_fpr_ci95": [
+      0.0,
+      0.5385
+    ],
+    "brier_ci95": [
+      0.0558,
+      0.0606
+    ],
+    "ece_ci95": [
+      0.0321,
+      0.0673
+    ],
+    "positives_test": 26,
+    "note": "same config and calibration, random stratified split of the same size instead of the ordered split; not used for any choice"
+  },
+  "figures": [
+    "figures/secom_calibration_oof.png",
+    "figures/secom_cost_threshold.png",
+    "figures/secom_decay.png",
+    "figures/secom_drift_psi.png",
+    "figures/secom_missingness.png",
+    "figures/secom_pr_test.png",
+    "figures/secom_shap_test.png"
+  ],
+  "data_sha256": {
+    "secom.data": "20f0e7ee434f7dcbae0eea9ffff009a2b57f42d6b0dc9a5bd4f00782c0a3374c",
+    "secom_labels.data": "126884cf453705c9e61a903fe906f0665a3b45ce3639e621edc5c93c89627e03"
+  },
+  "runtime_seconds": 630.5
+}
