@@ -1,26 +1,26 @@
 # Architecture
 
 LineRisk has two halves that share one library: an **offline experiment** that decides *what* to deploy, and an
-**online service** that serves exactly that decision. The only hand-off between them is `reports/results.json`.
+**online service** that serves exactly that decision. The only hand-off between them is `results/<dataset>.json` (plus the saved test predictions, used for the parity check).
 
 ```mermaid
 flowchart LR
     subgraph offline["Offline: python -m linerisk.experiment"]
-        D[UCI download<br/>SHA-256 verified] --> S[ordered split<br/>dev / test]
-        S --> CV[repeated stratified CV on dev<br/>10 SECOM + 7 AI4I configs]
-        CV --> SEL[select by CV PR-AUC]
+        D[UCI download<br/>SHA-256 verified,<br/>pandera schema] --> S[ordered split dev / test<br/>+ cross-split dedup]
+        S --> CV[2x5 stratified CV on dev, cached folds<br/>baseline ladder: dummy, SPC heuristic,<br/>linear, RF / LightGBM]
+        CV --> SEL[select by CV PR-AUC<br/>among rungs 3-4]
         SEL --> CAL[calibration study<br/>none / sigmoid / isotonic]
         CAL --> THR[cost-based threshold<br/>on dev out-of-fold]
-        THR --> TEST[score once on test<br/>bootstrap CIs]
-        TEST --> X[SHAP + drift<br/>PSI, adversarial AUC]
+        THR --> TEST[score once on test<br/>bootstrap CIs, paired tests,<br/>5 model seeds, ship criteria]
+        TEST --> X[ablations, slices, error examples,<br/>SHAP, drift, forward backtest]
     end
     CV -. params, metrics .-> ML[(MLflow)]
     TEST -. metrics, figures .-> ML
-    X --> R[reports/results.json<br/>+ figures]
-    R --> RM[README tables<br/>python -m linerisk.report]
+    X --> R[results/dataset.json<br/>+ test predictions + figures]
+    R --> RM[README + ERROR_ANALYSIS tables<br/>python -m linerisk.report, checked in CI]
     R --> T
     subgraph online["Online: Docker image"]
-        T[python -m linerisk.train<br/>refit recorded recipe,<br/>check test PR-AUC reproduces] --> B[(model bundle:<br/>model, threshold, schema,<br/>drift reference, model card)]
+        T[python -m linerisk.train<br/>refit recorded recipe and seed,<br/>parity check vs saved test predictions] --> B[(versioned bundle:<br/>model, threshold, schema,<br/>drift reference, model card)]
         B --> API[FastAPI<br/>/predict /model-card /drift]
     end
     API --> FC[Factory Copilot agent<br/>read-only tools]
@@ -32,17 +32,18 @@ flowchart LR
 |---|---|
 | Every cleaning step is a scikit-learn transformer inside one `imblearn` Pipeline | Column drops, median imputation, the correlation filter, feature selection and SMOTE are refitted inside each training fold, so nothing about the validation fold leaks into training. A test checks the imputer's medians come from training rows only. |
 | Ordered hold-out split for both datasets | SECOM is timestamped; AI4I has no timestamp but its record id behaves like one (temperatures random-walk along it). A model is deployed on *future* units, so the test set is the latest 25 % / 20 %. A random split of the same size is reported next to it to show the difference. |
-| Model selection by CV PR-AUC, decided before the test set is scored | PR-AUC measures ranking of the rare class; ROC-AUC looks good at 6 % prevalence even for weak models. The test set is scored once, after every choice is fixed. |
+| Baseline ladder, and model selection by CV PR-AUC among the learned rungs | Each rung (dummy, SPC-style heuristic, logistic regression, RF / LightGBM) has to beat the one below it on the same test rows by a paired bootstrap. PR-AUC measures ranking of the rare class; ROC-AUC looks good at 6 % prevalence even for weak models. The test set is scored after every choice is fixed. The ship criteria were committed in `docs/PROBLEM.md` before the final run. |
 | Calibration chosen by out-of-fold Brier score | Class weighting and SMOTE inflate predicted probabilities. A threshold expressed as a cost trade-off only makes sense on calibrated probabilities. `CalibratedClassifierCV(ensemble=False)` keeps one model, so explanations stay simple. |
 | Threshold = argmin of expected cost on development out-of-fold predictions | Turns "how many false alarms can we afford?" into an explicit, stated assumption (missed failure = 10 x false alarm) instead of a default 0.5. |
-| Explanations from the booster's own TreeSHAP (`pred_contrib`) | Exact for tree models and needs no extra dependency at serving time. |
-| Training and serving share `linerisk.pipelines.make_estimator` | The served model is built by the same function the experiment evaluated; `train` refuses to hide a mismatch: the model card records whether the refit reproduces the reported test PR-AUC. |
-| MLflow is optional | The experiment logs every configuration's parameters and CV/test metrics; the serving image does not install MLflow. |
+| Explanations from TreeSHAP | LightGBM's own `pred_contrib` (log-odds) needs no extra dependency at serving time; a random forest is explained with `shap.TreeExplainer` (probability units). Each reason in the API says which units it is in. |
+| Training and serving share `linerisk.pipelines.make_estimator` | The served model is built by the same function and seed the experiment evaluated. `train` compares the refit's test predictions with the experiment's saved ones (tolerance 1e-6) and fails if they differ; the bundle version is `<model>-<commit>-<hash>`. |
+| MLflow for run tracking, not for serving | The experiment logs every configuration's parameters and CV/test metrics to a local SQLite store, exported to `results/mlflow_runs.csv`; the serving image does not install MLflow. |
 | The API validates inputs strictly | Unknown SECOM feature names, AI4I failure-mode flags (label leakage) and out-of-range values get a 422, not a silent prediction. |
 
 ## What is deliberately not here
 
 - No hyperparameter search: configurations use fixed defaults so the comparison is between modelling choices, not
   tuning budgets. With 104 SECOM failures, a nested search would mostly fit noise.
-- No scheduled retraining or monitoring service: `/drift` is an on-demand check against the training reference.
+- No scheduled retraining or monitoring service: `/drift` is an on-demand check against the training reference, and the
+  retraining trigger (more than 20 % of features with PSI > 0.25) is only evaluated in the offline backtest.
 - No real plant data, and no claim that these numbers transfer to one.

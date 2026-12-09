@@ -168,7 +168,7 @@ def predict(req: PredictRequest):
         predictions=[
             Prediction(probability=float(pi), alert=bool(pi >= b["threshold"]), top_reasons=r) for pi, r in zip(p, reasons, strict=True)
         ],
-        note="Calibrated probability on the model's development data. Reasons are TreeSHAP or linear contributions (log-odds) of the uncalibrated model. A screening signal for a person to review, not a decision.",
+        note="Calibrated probability on the model's development data. Reasons are SHAP or linear contributions of the uncalibrated model (units given per reason). A screening signal for a person to review, not a decision.",
     )
 
 

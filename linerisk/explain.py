@@ -1,9 +1,10 @@
 """Per-prediction explanations.
 
-For tree boosters the contributions are exact TreeSHAP values computed by the booster itself (LightGBM
-`pred_contrib`), so serving does not need the `shap` package. For logistic regression the
-contribution of a feature is coefficient x standardised value. Contributions are in log-odds of the *uncalibrated*
-model; calibration is a monotone map applied afterwards, so the ranking of reasons is unchanged.
+For LightGBM the contributions are exact TreeSHAP values computed by the booster itself (`pred_contrib`, log-odds),
+so serving does not need the `shap` package. For logistic regression the contribution of a feature is coefficient x
+standardised value (log-odds). For a scikit-learn random forest, `shap.TreeExplainer` explains the forest's averaged
+leaf probability, so those contributions are in probability units. `units(est)` says which. All contributions are for
+the *uncalibrated* model; calibration is a monotone map applied afterwards, so the ranking of reasons is unchanged.
 """
 
 from __future__ import annotations
@@ -30,8 +31,14 @@ def transform(pipe, X: pd.DataFrame) -> pd.DataFrame:
     return Z if isinstance(Z, pd.DataFrame) else pd.DataFrame(Z)
 
 
+def units(est) -> str:
+    """Units of `contributions(est, ...)`: "log-odds" for LightGBM and logistic regression, else "probability"."""
+    kind = type(base_pipeline(est).steps[-1][1]).__name__
+    return "log-odds" if kind in ("LGBMClassifier", "LogisticRegression") else "probability"
+
+
 def contributions(est, X: pd.DataFrame) -> pd.DataFrame | None:
-    """Per-row feature contributions (log-odds), columns = model input features. None if unsupported."""
+    """Per-row feature contributions (units given by `units(est)`), columns = model input features. None if unsupported."""
     pipe = base_pipeline(est)
     model = pipe.steps[-1][1]
     Z = transform(pipe, X)
@@ -56,6 +63,7 @@ def top_reasons(est, X: pd.DataFrame, k: int = 5) -> list[list[dict]]:
         return [[] for _ in range(len(X))]
     pipe = base_pipeline(est)
     Z = transform(pipe, X)
+    unit = units(est)
     out = []
     for i in range(len(X)):
         row = contrib.iloc[i]
@@ -64,7 +72,8 @@ def top_reasons(est, X: pd.DataFrame, k: int = 5) -> list[list[dict]]:
             [
                 {
                     "feature": f,
-                    "contribution_log_odds": round(float(row[f]), 4),
+                    "contribution": round(float(row[f]), 4),
+                    "units": unit,
                     "model_input_value": round(float(Z.iloc[i][f]), 4),
                     "direction": "raises risk" if row[f] > 0 else "lowers risk",
                 }

@@ -28,6 +28,10 @@ def cv_pm(cv: dict, key: str) -> str:
     return f"{cv[f'{key}_mean']:.3f} ± {cv[f'{key}_std']:.3f}"
 
 
+def cal_words(chosen: str) -> str:
+    return "no calibration step" if chosen == "none" else f"{chosen} calibration"
+
+
 def summary(r: dict) -> str:
     t, s = r["test"], r["ship_criteria"]
     verdict = (
@@ -38,7 +42,7 @@ def summary(r: dict) -> str:
     failed = [k for k, v in s.items() if k[0].isdigit() and not v]
     why = f" (failed: {', '.join(f'`{k}`' for k in failed)})" if failed else ""
     return (
-        f"Selected `{r['selected']}` + {r['calibration']['chosen']} calibration. Test PR-AUC {t['pr_auc']:.3f} (95 % CI {ci(t['pr_auc_ci95'])}) "
+        f"Selected `{r['selected']}` ({cal_words(r['calibration']['chosen'])}). Test PR-AUC {t['pr_auc']:.3f} (95 % CI {ci(t['pr_auc_ci95'])}) "
         f"against a prevalence of {r['prevalence_test']:.3f}; recall at 5 % false alarms {t['recall_at_fpr']:.3f} ({ci(t['recall_at_fpr_ci95'])}). "
         f"Verdict: {verdict}{why}."
     )
@@ -52,7 +56,7 @@ def render_main(r: dict) -> str:
         f"split {r['split']}. Test rows duplicating a development row: {r['cross_split_duplicates']['exact']} exact, {list(r['cross_split_duplicates'].values())[1]} after rounding. "
         f"CV: {r['cv']}. CIs: {nb} stratified bootstrap resamples. Generated {r['generated_utc']} from commit `{r['code_commit']}`.",
         "",
-        f"**{summary(r)}**",
+        f"**Headline.** {summary(r)}",
         "",
         "Baseline ladder on the test split. Each rung is compared with the rung below by a paired bootstrap on the same test rows.",
         "",
@@ -98,7 +102,7 @@ def render_main(r: dict) -> str:
     d = r["drift_dev_vs_test"]
     out += [
         "",
-        f"Selected model on test (`{sel}` + {r['calibration']['chosen']}, model seed {t['model_seed']}, threshold {r['threshold']['value']} from development out-of-fold predictions):",
+        f"Selected model on test (`{sel}`, {cal_words(r['calibration']['chosen'])}, model seed {t['model_seed']}, threshold {r['threshold']['value']} from development out-of-fold predictions):",
         "",
         "| Metric | Value (95 % CI) |",
         "|---|---|",
@@ -188,7 +192,10 @@ def render_main(r: dict) -> str:
 
     if "explanations" in r:
         feats = ", ".join(f"`{f['feature']}`" for f in r["explanations"]["top_features"][:8])
-        out += ["", f"Largest mean |SHAP| on test (log-odds, {r['explanations']['model_input_features']} model inputs): {feats}."]
+        out += [
+            "",
+            f"Largest mean |SHAP| on test ({r['explanations'].get('units', 'log-odds')}, {r['explanations']['model_input_features']} model inputs): {feats}.",
+        ]
     if "missingness_dev" in r:
         m = r["missingness_dev"]
         out += [
@@ -202,8 +209,9 @@ def render_main(r: dict) -> str:
 
 def render_errors(r: dict) -> str:
     ex = r["error_examples"]
+    unit = r.get("explanations", {}).get("units", "log-odds")
     out = [
-        f"Alert threshold {ex['threshold']}. Missed failures (lowest predicted probability first), then false alarms (highest first). Top reasons are the three largest SHAP contributions (log-odds).",
+        f"Alert threshold {ex['threshold']}. Missed failures (lowest predicted probability first), then false alarms (highest first). Top reasons are the three largest SHAP contributions ({unit} of the uncalibrated model).",
         "",
     ]
     for title, key in (("Missed failures", "missed_failures"), ("False alarms", "false_alarms")):
@@ -216,14 +224,14 @@ def render_errors(r: dict) -> str:
             ]
             for e in rows:
                 i = e["inputs"]
-                reasons = "; ".join(f"{t['feature']} {t['contribution_log_odds']:+.2f}" for t in e["top_reasons"])
+                reasons = "; ".join(f"{t['feature']} {t['contribution']:+.3f}" for t in e["top_reasons"])
                 out.append(
                     f"| {e['udi']} | {e['p']:.3f} | {', '.join(e['failure_modes']) or 'none'} | {i['machine_type']} | {i['air_temp_k']:.1f} | {i['process_temp_k']:.1f} | {i['rotational_speed_rpm']:.0f} | {i['torque_nm']:.1f} | {i['tool_wear_min']:.0f} | {reasons} |"
                 )
         else:
             out += ["| Row | Timestamp | p | Missing values | Top reasons |", "|---|---|---|---|---|"]
             for e in rows:
-                reasons = "; ".join(f"{t['feature']} {t['contribution_log_odds']:+.2f}" for t in e["top_reasons"])
+                reasons = "; ".join(f"{t['feature']} {t['contribution']:+.3f}" for t in e["top_reasons"])
                 out.append(f"| {e['row']} | {e['timestamp']} | {e['p']:.3f} | {e['n_missing']} | {reasons} |")
         out.append("")
     return "\n".join(out).rstrip()

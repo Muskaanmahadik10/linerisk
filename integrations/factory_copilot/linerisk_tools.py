@@ -59,7 +59,7 @@ def _call(http: httpx.Client, model: str, record: dict[str, Any]) -> dict:
         "alert": p["alert"],
         "alert_threshold": body["threshold"],
         "top_factors": [
-            {"feature": t["feature"], "direction": t["direction"], "contribution_log_odds": t["contribution_log_odds"]}
+            {"feature": t["feature"], "direction": t["direction"], "contribution": t["contribution"], "units": t["units"]}
             for t in p["top_reasons"]
         ],
         "model_card": f"/model-card/{body['model']}",

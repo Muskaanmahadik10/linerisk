@@ -36,6 +36,7 @@ from linerisk.config import COSTS, CV_FOLDS, CV_REPEATS, FALSE_ALARM_RATE, FEATU
 from linerisk.data import AI4I_FAILURE_MODES, REJECTED_FEATURES, SOURCES, cross_split_duplicates, load_ai4i, load_secom, sha256
 from linerisk.drift import DriftReference, adversarial_auc, score_psi
 from linerisk.explain import base_pipeline, contributions, top_reasons, transform
+from linerisk.explain import units as explain_units
 from linerisk.features import missingness_summary
 from linerisk.metrics import (
     boot_indices,
@@ -357,7 +358,8 @@ def run(
     if contrib is not None:
         mean_abs = contrib.abs().mean().sort_values(ascending=False)
         res["explanations"] = {
-            "method": "TreeSHAP (LightGBM pred_contrib) or coefficient x standardised value; log-odds of the uncalibrated model; mean |value| on the test split",
+            "method": "TreeSHAP (LightGBM pred_contrib or shap.TreeExplainer) or coefficient x standardised value; uncalibrated model; mean |value| on the test split",
+            "units": explain_units(final_est),
             "model_input_features": int(transform(base_pipeline(final_est), Xt.head(2)).shape[1]),
             "top_features": [{"feature": k, "mean_abs_contribution": float(v)} for k, v in mean_abs.head(15).items()],
         }
@@ -425,15 +427,17 @@ def slices(dataset, ds, Xd, Xt, yt, p_test, thr, n_boot) -> dict:
     with cut points from the development split)."""
     if dataset == "ai4i":
         groups = Xt["machine_type"].astype(str).to_numpy()
+        order = sorted(set(groups))
         title = "machine type"
     else:
         miss_d, miss_t = Xd.isna().sum(axis=1), Xt.isna().sum(axis=1)
         q1, q2 = np.quantile(miss_d, [1 / 3, 2 / 3])
-        groups = np.where(miss_t <= q1, f"<= {q1:.0f} missing", np.where(miss_t <= q2, f"{q1:.0f}-{q2:.0f} missing", f"> {q2:.0f} missing"))
+        order = [f"<= {q1:.0f} missing", f"{np.floor(q1) + 1:.0f}-{q2:.0f} missing", f"> {q2:.0f} missing"]
+        groups = np.where(miss_t <= q1, order[0], np.where(miss_t <= q2, order[1], order[2]))
         title = "number of missing measurements per unit (tercile cut points from development)"
     out: dict = {"by": title, "segments": {}}
     yv = yt.to_numpy()
-    for g in sorted(set(groups)):
+    for g in [g for g in order if g in set(groups)]:
         m = groups == g
         seg: dict = {"n": int(m.sum()), "positives": int(yv[m].sum()), "prevalence": float(yv[m].mean())}
         if 2 <= seg["positives"] < seg["n"]:

@@ -24,7 +24,7 @@ def test_predict_ai4i_with_reasons(client):
     assert len(preds) == 2 and all(0 <= p["probability"] <= 1 for p in preds)
     assert preds[1]["probability"] > preds[0]["probability"]  # overstrain + power region is riskier
     assert preds[0]["alert"] == (preds[0]["probability"] >= r.json()["threshold"])
-    assert len(preds[0]["top_reasons"]) == 5 and {"feature", "contribution_log_odds", "direction"} <= set(preds[0]["top_reasons"][0])
+    assert len(preds[0]["top_reasons"]) == 5 and {"feature", "contribution", "units", "direction"} <= set(preds[0]["top_reasons"][0])
 
 
 def test_predict_secom_allows_missing_values(client):
