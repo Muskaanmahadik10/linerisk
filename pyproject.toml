@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "linerisk"
+version = "0.1.0"
+description = "Yield and machine-failure risk models on public manufacturing data (SECOM, AI4I 2020), with leakage-safe validation, calibration, cost-based alerts, SHAP, drift checks and a FastAPI service."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Muskaan Mahadik" }]
+
+[tool.setuptools.packages.find]
+include = ["linerisk*", "integrations*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning", "ignore:X does not have valid feature names"]
+
+[tool.coverage.run]
+source = ["linerisk", "integrations"]
+omit = ["linerisk/plots.py"]
+
+[tool.ruff]
+line-length = 140
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+# B023: the lambdas that capture loop variables are called inside the same iteration (factories passed to CV).
+ignore = ["E501", "B023"]
