@@ -71,13 +71,24 @@ class CorrelationFilter(TransformerMixin, BaseEstimator):
 AI4I_TYPE_CODE = {"L": 0, "M": 1, "H": 2}
 
 
-class Ai4iFeatures(TransformerMixin, BaseEstimator):
-    """Encode the product quality variant (L/M/H, ordered) and optionally add physically motivated features:
-    temperature difference (heat dissipation), mechanical power (power failure) and tool wear x torque (overstrain).
-    These are the quantities the dataset's documentation says its failure modes depend on."""
+PHYSICS_FEATURES = ("temp_diff_k", "power_w", "wear_x_torque")
 
-    def __init__(self, physics: bool = True):
+
+class Ai4iFeatures(TransformerMixin, BaseEstimator):
+    """Encode the product quality variant (L/M/H, ordered) and add physically motivated features: temperature
+    difference (heat dissipation), mechanical power (power failure) and tool wear x torque (overstrain). These are
+    the quantities the dataset's documentation says its failure modes depend on. `physics` selects which to add
+    (True = all, False = none), so each can be ablated."""
+
+    def __init__(self, physics: bool | tuple[str, ...] = True):
         self.physics = physics
+
+    def _which(self) -> tuple[str, ...]:
+        if self.physics is True:
+            return PHYSICS_FEATURES
+        if self.physics is False:
+            return ()
+        return tuple(f for f in PHYSICS_FEATURES if f in self.physics)
 
     def fit(self, X, y=None):
         self.feature_names_in_ = np.asarray(X.columns, dtype=object)
@@ -86,15 +97,17 @@ class Ai4iFeatures(TransformerMixin, BaseEstimator):
     def transform(self, X):
         X = X.copy()
         X["machine_type"] = X["machine_type"].map(AI4I_TYPE_CODE).astype(float)
-        if self.physics:
+        which = self._which()
+        if "temp_diff_k" in which:
             X["temp_diff_k"] = X["process_temp_k"] - X["air_temp_k"]
+        if "power_w" in which:
             X["power_w"] = X["torque_nm"] * X["rotational_speed_rpm"] * 2 * np.pi / 60
+        if "wear_x_torque" in which:
             X["wear_x_torque"] = X["tool_wear_min"] * X["torque_nm"]
         return X
 
     def get_feature_names_out(self, input_features=None):
-        base = list(self.feature_names_in_)
-        return np.asarray(base + (["temp_diff_k", "power_w", "wear_x_torque"] if self.physics else []), dtype=object)
+        return np.asarray(list(self.feature_names_in_) + list(self._which()), dtype=object)
 
 
 def missingness_summary(X: pd.DataFrame) -> dict:

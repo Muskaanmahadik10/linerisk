@@ -81,7 +81,7 @@ def cost_vs_threshold(thresholds, cost, chosen: float, path: Path, title: str):
         f"chosen threshold {chosen:.3f}", (chosen, cost[finite][i]), xytext=(8, 10), textcoords="offset points", fontsize=8, color=TEXT
     )
     ax.set_xlim(0, min(1.0, float(np.quantile(thresholds[finite], 0.995)) + 0.05))
-    _style(ax, title, "alert threshold on calibrated probability", "expected cost per 1000 units")
+    _style(ax, title, "alert threshold on calibrated probability", "expected cost, engineer-minutes per 1000 units")
     _save(fig, path)
 
 
@@ -91,7 +91,7 @@ def hbar(values: dict[str, float], path: Path, title: str, xlabel: str, ref_line
     fig, ax = plt.subplots(figsize=(5.2, 0.28 * len(names) + 1.2))
     ax.barh(names, vals, color=SERIES[0], height=0.6)
     for n, v in zip(names, vals, strict=True):
-        ax.text(v, n, f" {v:.3g}", va="center", fontsize=7, color=TEXT2)
+        ax.text(v, n, f" {v:.3g}", va="center", fontsize=7, color=TEXT2)  # type: ignore[arg-type]  # categorical y
     for label, x in (ref_lines or {}).items():
         ax.axvline(x, color=TEXT2, linewidth=1, linestyle="--")
         ax.text(x, len(names) - 0.4, f" {label}", fontsize=7, color=TEXT2)
@@ -102,7 +102,7 @@ def hbar(values: dict[str, float], path: Path, title: str, xlabel: str, ref_line
 
 def missingness_hist(frac: np.ndarray, path: Path, title: str):
     fig, ax = plt.subplots(figsize=(5.2, 3.2))
-    ax.hist(frac[frac > 0], bins=np.linspace(0, 1, 41), color=SERIES[0], edgecolor="white", linewidth=1)
+    ax.hist(frac[frac > 0], bins=np.linspace(0, 1, 41).tolist(), color=SERIES[0], edgecolor="white", linewidth=1)
     ax.axvline(0.5, color=TEXT2, linewidth=1, linestyle="--")
     ax.text(0.505, ax.get_ylim()[1] * 0.9, "drop above 50 % missing", fontsize=8, color=TEXT2)
     _style(ax, title, "share of rows missing (columns with any missing value)", "number of sensor columns")
@@ -119,3 +119,24 @@ def shap_beeswarm(contrib, Z, path: Path, title: str, top: int = 12):
     fig.axes[0].set_title(title, loc="left", fontsize=11, color=TEXT)
     _save(fig, path)
     return True
+
+
+def decay(blocks: list[dict], path: Path, title: str):
+    """PR-AUC per later time block for a model frozen after the first blocks vs one retrained on all earlier blocks,
+    with 95 % bootstrap intervals, and the block's prevalence (= a random ranking's PR-AUC) for reference."""
+    fig, ax = plt.subplots(figsize=(5.6, 3.6))
+    x = np.arange(len(blocks))
+    for (key, label), color, off in zip(
+        (("static", "frozen after training window"), ("expanding", "retrained on all earlier blocks")), SERIES, (-0.08, 0.08), strict=False
+    ):
+        y = np.array([b[key]["pr_auc"] for b in blocks])
+        lo = np.array([b[key]["pr_auc_ci95"][0] for b in blocks])
+        hi = np.array([b[key]["pr_auc_ci95"][1] for b in blocks])
+        ax.errorbar(x + off, y, yerr=[y - lo, hi - y], color=color, linewidth=2, marker="o", markersize=5, capsize=3, label=label)
+    prev = [b["prevalence"] for b in blocks]
+    ax.plot(x, prev, color=TEXT2, linewidth=1, linestyle="--", label="prevalence (random ranking)")
+    ax.set_xticks(x, [b["label"] for b in blocks], fontsize=7)
+    ax.set_ylim(0, 1.0)
+    ax.legend(frameon=False, fontsize=8, loc="upper right")
+    _style(ax, title, "later time block (not seen in training)", "PR-AUC")
+    _save(fig, path)

@@ -71,22 +71,26 @@ def ai4i_ds():
 
 @pytest.fixture(scope="session")
 def pipeline_run(tmp_path_factory, secom_ds, ai4i_ds):
-    """Run the real experiment + training code once on the synthetic data; reused by the API and adapter tests."""
-    from linerisk import experiment, train
+    """Run the real experiment + training code once on the synthetic data (the CI smoke training run); reused by the
+    API, parity, behavioral and adapter tests."""
+    from linerisk import config, experiment, train
 
     tmp = tmp_path_factory.mktemp("run")
+    out = tmp / "results"
     mp = pytest.MonkeyPatch()
     mp.setattr(experiment, "LOADERS", {"secom": lambda: secom_ds, "ai4i": lambda: ai4i_ds})
-    mp.setattr(experiment, "FIGURES_DIR", tmp / "reports" / "figures")
-    mp.setattr(experiment, "MLFLOW_TRACKING_URI", f"sqlite:///{(tmp / 'mlflow.db').as_posix()}")
+    mp.setattr(config, "MLFLOW_TRACKING_URI", f"sqlite:///{(tmp / 'mlflow.db').as_posix()}")
+    common = dict(folds=2, repeats=1, seeds=[42, 1], n_boot=100, out_dir=out)
     results = {
-        "secom": experiment.run("secom", folds=2, repeats=1, figures=True, configs=["logreg_all", "lgbm_all"]),
-        "ai4i": experiment.run("ai4i", folds=2, repeats=1, figures=False, configs=["logreg_raw", "lgbm_physics"]),
+        "secom": experiment.run("secom", configs=["dummy_prior", "spc_limits", "logreg_all", "lgbm_all"], **common),
+        "ai4i": experiment.run("ai4i", configs=["dummy_prior", "spc_limits", "doc_rules", "logreg_physics", "lgbm_physics"], **common),
     }
+    for d, r in results.items():
+        experiment.save(d, r, out)
     models = tmp / "models"
-    train.train("secom", results, loader=lambda: secom_ds, models_dir=models)
-    train.train("ai4i", results, loader=lambda: ai4i_ds, models_dir=models)
-    yield {"results": results, "models_dir": models, "tmp": tmp}
+    train.train("secom", results, loader=lambda: secom_ds, models_dir=models, results_dir=out)
+    train.train("ai4i", results, loader=lambda: ai4i_ds, models_dir=models, results_dir=out)
+    yield {"results": results, "models_dir": models, "results_dir": out, "tmp": tmp, "secom_ds": secom_ds, "ai4i_ds": ai4i_ds}
     mp.undo()
 
 

@@ -30,3 +30,10 @@ line-length = 140
 select = ["E", "F", "W", "I", "B", "UP"]
 # B023: the lambdas that capture loop variables are called inside the same iteration (factories passed to CV).
 ignore = ["E501", "B023"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_unused_ignores = true
+exclude = ["tests/", "loadtest/"]

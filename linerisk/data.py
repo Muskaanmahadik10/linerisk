@@ -13,13 +13,14 @@ import urllib.request
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
 
 from linerisk.config import DATA_DIR
 
-SOURCES = {
+SOURCES: dict[str, dict[str, Any]] = {
     "secom": {
         "url": "https://archive.ics.uci.edu/static/public/179/secom.zip",
         "files": {
@@ -45,6 +46,22 @@ AI4I_RENAME = {
     "Machine failure": "machine_failure",
 }
 AI4I_RAW_FEATURES = ["machine_type", "air_temp_k", "process_temp_k", "rotational_speed_rpm", "torque_nm", "tool_wear_min"]
+# Leakage audit (docs/DATASET_CARD.md): columns rejected as model inputs, with the reason.
+REJECTED_FEATURES = {
+    "secom": {
+        "timestamp": "identifies the period, not the unit; using it would let the model memorise when fails clustered",
+    },
+    "ai4i": {
+        "TWF": "failure-mode outcome flag: part of the label definition",
+        "HDF": "failure-mode outcome flag: part of the label definition",
+        "PWF": "failure-mode outcome flag: part of the label definition",
+        "OSF": "failure-mode outcome flag: part of the label definition",
+        "RNF": "failure-mode outcome flag: part of the label definition",
+        "UDI": "row id; it orders records in time, so it would encode the period",
+        "Product ID": "unique serial per record (its first letter duplicates machine_type)",
+    },
+}
+
 # The five failure-mode flags define the label (machine_failure is their OR, with exceptions); using them as
 # inputs would leak the answer, so they are kept only for per-mode analysis.
 AI4I_FAILURE_MODES = ["TWF", "HDF", "PWF", "OSF", "RNF"]
@@ -84,6 +101,21 @@ class Dataset:
     meta: pd.DataFrame  # columns not used as features (timestamps, ids, failure modes)
 
 
+def cross_split_duplicates(X_dev: pd.DataFrame, X_test: pd.DataFrame, decimals: int = 2) -> dict:
+    """Test rows that duplicate a development row exactly, or after rounding every value to `decimals` places
+    (a near-duplicate check). Missing values compare equal to missing values."""
+
+    def keys(X: pd.DataFrame, rounded: bool) -> pd.Series:
+        Z = X.round(decimals) if rounded else X
+        return pd.util.hash_pandas_object(Z.astype(str), index=False)
+
+    out = {}
+    for name, rounded in (("exact", False), (f"rounded_{decimals}dp", True)):
+        dev_keys = set(keys(X_dev, rounded))
+        out[name] = int(keys(X_test, rounded).isin(dev_keys).sum())
+    return out
+
+
 def load_secom(data_dir: Path = DATA_DIR) -> Dataset:
     """SECOM, sorted by test timestamp. y = 1 for an in-house line-test fail (the file uses -1 pass / 1 fail)."""
     _require("secom", data_dir)
@@ -95,17 +127,27 @@ def load_secom(data_dir: Path = DATA_DIR) -> Dataset:
     X = X.iloc[order].reset_index(drop=True)
     lab = lab.iloc[order].reset_index(drop=True)
     y = (lab["label"] == 1).astype(int).rename("fail")
-    return Dataset(X=X, y=y, meta=lab[["timestamp"]])
+    ds = Dataset(X=X, y=y, meta=lab[["timestamp"]])
+    _validate("secom", ds)
+    return ds
 
 
 def load_ai4i(data_dir: Path = DATA_DIR) -> Dataset:
     _require("ai4i", data_dir)
     df = pd.read_csv(data_dir / "ai4i2020.csv", encoding="utf-8-sig").rename(columns=AI4I_RENAME)
-    return Dataset(
+    ds = Dataset(
         X=df[AI4I_RAW_FEATURES].copy(),
         y=df["machine_failure"].astype(int).rename("failure"),
         meta=df[["UDI", "Product ID", *AI4I_FAILURE_MODES]].copy(),
     )
+    _validate("ai4i", ds)
+    return ds
+
+
+def _validate(name: str, ds: Dataset) -> None:
+    from linerisk.schemas import validate  # pandera is imported only when real data is loaded
+
+    validate(name, ds.X, ds.y, ds.meta)
 
 
 if __name__ == "__main__":

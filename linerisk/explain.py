@@ -1,7 +1,7 @@
 """Per-prediction explanations.
 
 For tree boosters the contributions are exact TreeSHAP values computed by the booster itself (LightGBM
-`pred_contrib`, XGBoost `pred_contribs`), so serving does not need the `shap` package. For logistic regression the
+`pred_contrib`), so serving does not need the `shap` package. For logistic regression the
 contribution of a feature is coefficient x standardised value. Contributions are in log-odds of the *uncalibrated*
 model; calibration is a monotone map applied afterwards, so the ranking of reasons is unchanged.
 """
@@ -38,10 +38,6 @@ def contributions(est, X: pd.DataFrame) -> pd.DataFrame | None:
     kind = type(model).__name__
     if kind == "LGBMClassifier":
         c = model.booster_.predict(Z, pred_contrib=True)[:, :-1]
-    elif kind == "XGBClassifier":
-        import xgboost as xgb
-
-        c = model.get_booster().predict(xgb.DMatrix(Z), pred_contribs=True)[:, :-1]
     elif kind == "LogisticRegression":
         c = Z.to_numpy(dtype=float) * model.coef_[0]
     else:

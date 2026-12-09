@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  quality:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -16,14 +16,23 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements-dev.txt && pip install -e .
-      - run: ruff check linerisk integrations tests
+      - name: lint, format, types
+        run: |
+          ruff check linerisk integrations tests loadtest
+          ruff format --check linerisk integrations tests loadtest
+          mypy linerisk integrations
+      - name: README and ERROR_ANALYSIS tables match results/*.json
+        run: python -m linerisk.report --check
       - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
         with:
           path: data/raw
           key: uci-data-${{ hashFiles('linerisk/data.py') }}
-      # The real-data tests skip if UCI is unreachable; everything else runs on synthetic stand-ins.
-      - run: python -m linerisk.data || echo "UCI download failed; real-data tests will be skipped"
-      - run: python -m pytest --cov --cov-report=xml --cov-report=term
+      - name: download data (SHA-256 verified)
+        run: python -m linerisk.data
+      - name: tests (data contract, leakage, behavioral, parity, API, adapter) with coverage
+        run: python -m pytest --cov --cov-report=xml --cov-report=term
+      - name: smoke training run on the real data
+        run: timeout 600 python -m linerisk.reproduce --smoke "$RUNNER_TEMP/smoke"
 
   docker:
     runs-on: ubuntu-latest
@@ -37,5 +46,5 @@ jobs:
           curl -fs localhost:8000/health | grep -q ai4i_failure
           curl -fs -X POST localhost:8000/predict -H 'content-type: application/json' \
             -d '{"model":"ai4i_failure","records":[{"machine_type":"L","air_temp_k":300,"process_temp_k":310,"rotational_speed_rpm":1400,"torque_nm":55,"tool_wear_min":200}]}'
-          curl -fs localhost:8000/model-card/secom_yield?format=markdown | head -5
+          curl -fs "localhost:8000/model-card/secom_yield?format=markdown" | head -5
           docker rm -f lr

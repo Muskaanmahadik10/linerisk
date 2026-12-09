@@ -1,16 +1,23 @@
-"""Metrics for rare-failure detection.
+"""Metrics, confidence intervals and paired tests for rare-failure detection.
 
-Accuracy is meaningless at 3-7 % prevalence (predicting "pass" always scores 93 %+), so the experiments report:
-- PR-AUC (average precision): ranking quality on the rare class; a random model scores the prevalence.
+Accuracy is meaningless at 3-7 % prevalence (always predicting "pass" scores 93 %+), so the experiments report:
+- PR-AUC (average precision): ranking quality on the rare class; a random ranking scores the prevalence.
 - Recall at a fixed false-alarm rate: of the real failures, how many are flagged when at most X % of good units are.
 - Brier score / expected calibration error: whether a predicted 0.3 really means about 30 %.
-- Expected cost at the alert threshold, under stated costs for a missed failure and a false alarm.
+- Expected cost (engineer-minutes per 1000 units) at the alert threshold, under the stated cost assumptions.
+
+Uncertainty: stratified bootstrap (positives and negatives resampled separately, so every resample has failures).
+Paired comparisons reuse the same resamples for both models, which is what makes them paired.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import numpy as np
 from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_score
+
+Metric = Callable[[np.ndarray, np.ndarray], float]
 
 
 def recall_at_fpr(y, p, fpr: float = 0.05) -> float:
@@ -25,36 +32,63 @@ def recall_at_fpr(y, p, fpr: float = 0.05) -> float:
 def expected_calibration_error(y, p, n_bins: int = 10) -> float:
     """ECE with equal-frequency bins (equal-width bins are almost all empty at low prevalence)."""
     y, p = np.asarray(y), np.asarray(p, dtype=float)
-    order = np.argsort(p)
+    order = np.argsort(p, kind="stable")
     bins = np.array_split(order, n_bins)
     return float(sum(len(b) / len(p) * abs(p[b].mean() - y[b].mean()) for b in bins if len(b)))
 
 
-def cost_curve(y, p, cost_fn: float, cost_fp: float):
+def pr_auc(y, p) -> float:
+    return float(average_precision_score(y, p))
+
+
+def score(y, p, fpr: float = 0.05) -> dict:
+    return {
+        "pr_auc": pr_auc(y, p),
+        "roc_auc": float(roc_auc_score(y, p)),
+        "recall_at_fpr": recall_at_fpr(y, p, fpr),
+        "brier": float(brier_score_loss(y, np.clip(p, 0, 1))),
+        "ece": expected_calibration_error(y, p),
+    }
+
+
+# ---------------------------------------------------------------- cost
+
+
+def cost_per_1000(y, alarm, costs: dict) -> float:
+    y, alarm = np.asarray(y), np.asarray(alarm, dtype=bool)
+    fn = int((~alarm & (y == 1)).sum())
+    fp = int((alarm & (y == 0)).sum())
+    return (costs["missed_failure"] * fn + costs["false_alarm"] * fp) / len(y) * 1000
+
+
+def trivial_cost_per_1000(y, costs: dict) -> float:
+    """Cost of the better of 'never alarm' and 'always alarm'."""
+    y = np.asarray(y)
+    return min(cost_per_1000(y, np.zeros(len(y), bool), costs), cost_per_1000(y, np.ones(len(y), bool), costs))
+
+
+def cost_curve(y, p, costs: dict):
     """Expected cost per 1000 units for every candidate threshold (alarm when p >= t)."""
     y, p = np.asarray(y), np.asarray(p, dtype=float)
     thresholds = np.unique(np.concatenate([p, [np.inf]]))
-    pos, neg = p[y == 1], p[y == 0]
-    pos_s, neg_s = np.sort(pos), np.sort(neg)
-    # missed failures: positives below t; false alarms: negatives at or above t
-    fn = np.searchsorted(pos_s, thresholds, side="left")
-    fp = len(neg_s) - np.searchsorted(neg_s, thresholds, side="left")
-    cost = (cost_fn * fn + cost_fp * fp) / len(p) * 1000
+    pos_s, neg_s = np.sort(p[y == 1]), np.sort(p[y == 0])
+    fn = np.searchsorted(pos_s, thresholds, side="left")  # positives below t are missed
+    fp = len(neg_s) - np.searchsorted(neg_s, thresholds, side="left")  # negatives at or above t alarm
+    cost = (costs["missed_failure"] * fn + costs["false_alarm"] * fp) / len(p) * 1000
     return thresholds, cost
 
 
-def cost_threshold(y, p, cost_fn: float, cost_fp: float) -> float:
-    """Threshold minimising expected cost; returned as the midpoint to the next lower score for stability."""
-    thresholds, cost = cost_curve(y, p, cost_fn, cost_fp)
-    i = int(np.argmin(cost))
-    t = thresholds[i]
+def cost_threshold(y, p, costs: dict) -> float:
+    """Threshold minimising expected cost; the midpoint to the next lower score, for stability."""
+    thresholds, cost = cost_curve(y, p, costs)
+    t = thresholds[int(np.argmin(cost))]
     if not np.isfinite(t):
-        return 1.0
+        return float(np.max(p)) + 1e-9  # never alarm
     lower = np.asarray(p)[np.asarray(p) < t]
     return float((t + lower.max()) / 2) if len(lower) else float(t)
 
 
-def cost_at(y, p, threshold: float, cost_fn: float, cost_fp: float) -> dict:
+def confusion_at(y, p, threshold: float, costs: dict) -> dict:
     y, alarm = np.asarray(y), np.asarray(p) >= threshold
     tp, fp = int((alarm & (y == 1)).sum()), int((alarm & (y == 0)).sum())
     fn, tn = int((~alarm & (y == 1)).sum()), int((~alarm & (y == 0)).sum())
@@ -67,31 +101,60 @@ def cost_at(y, p, threshold: float, cost_fn: float, cost_fp: float) -> dict:
         "recall": round(tp / max(tp + fn, 1), 3),
         "precision": round(tp / max(tp + fp, 1), 3),
         "false_alarm_rate": round(fp / max(fp + tn, 1), 3),
-        "cost_per_1000": round((cost_fn * fn + cost_fp * fp) / len(y) * 1000, 1),
-        "cost_never_alarm_per_1000": round(cost_fn * int((y == 1).sum()) / len(y) * 1000, 1),
-        "cost_always_alarm_per_1000": round(cost_fp * int((y == 0).sum()) / len(y) * 1000, 1),
+        "cost_min_per_1000": round(cost_per_1000(y, alarm, costs), 1),
+        "cost_never_alarm_min_per_1000": round(cost_per_1000(y, np.zeros(len(y), bool), costs), 1),
+        "cost_always_alarm_min_per_1000": round(cost_per_1000(y, np.ones(len(y), bool), costs), 1),
     }
 
 
-def score(y, p, fpr: float = 0.05) -> dict:
-    return {
-        "pr_auc": float(average_precision_score(y, p)),
-        "roc_auc": float(roc_auc_score(y, p)),
-        "recall_at_fpr": recall_at_fpr(y, p, fpr),
-        "brier": float(brier_score_loss(y, p)),
-        "ece": expected_calibration_error(y, p),
-    }
+# ---------------------------------------------------------------- bootstrap
 
 
-def bootstrap_ci(y, p, fn, n: int = 1000, seed: int = 0, alpha: float = 0.05) -> tuple[float, float]:
-    """Percentile bootstrap CI, resampling units with replacement (resamples without a positive are skipped)."""
-    y, p = np.asarray(y), np.asarray(p, dtype=float)
+def boot_indices(y, n: int, seed: int) -> list[np.ndarray]:
+    """Stratified bootstrap resamples (positives and negatives resampled separately)."""
+    y = np.asarray(y)
     rng = np.random.default_rng(seed)
-    vals = []
-    for _ in range(n):
-        idx = rng.integers(0, len(y), len(y))
-        if y[idx].sum() == 0 or y[idx].sum() == len(idx):
-            continue
-        vals.append(fn(y[idx], p[idx]))
-    lo, hi = np.quantile(vals, [alpha / 2, 1 - alpha / 2])
-    return float(lo), float(hi)
+    pos, neg = np.flatnonzero(y == 1), np.flatnonzero(y == 0)
+    return [np.concatenate([rng.choice(pos, len(pos)), rng.choice(neg, len(neg))]) for _ in range(n)]
+
+
+def _ci(vals, alpha: float = 0.05) -> list[float]:
+    lo, hi = np.quantile(np.asarray(vals, dtype=float), [alpha / 2, 1 - alpha / 2])
+    return [float(lo), float(hi)]
+
+
+def bootstrap_ci(y, p, fn: Metric, idx: list[np.ndarray]) -> list[float]:
+    y, p = np.asarray(y), np.asarray(p, dtype=float)
+    return _ci([fn(y[i], p[i]) for i in idx])
+
+
+def paired_bootstrap(y, p_a, p_b, fn: Metric, idx: list[np.ndarray]) -> dict:
+    """Difference fn(a) - fn(b) on the same resamples. Two-sided p-value for 'no difference'."""
+    y, a, b = np.asarray(y), np.asarray(p_a, dtype=float), np.asarray(p_b, dtype=float)
+    d = np.array([fn(y[i], a[i]) - fn(y[i], b[i]) for i in idx])
+    p = 2 * min(np.mean(d <= 0), np.mean(d >= 0))
+    return {"delta": float(fn(y, a) - fn(y, b)), "ci95": _ci(d), "p_value": float(max(min(p, 1.0), 1 / len(idx)))}
+
+
+def cost_vs_trivial(y, p, threshold: float, costs: dict, idx: list[np.ndarray]) -> dict:
+    """Model cost minus the better trivial policy's cost (negative = the model saves minutes), with a CI.
+    The trivial policy is re-chosen in every resample, which is the conservative comparison."""
+    y, alarm = np.asarray(y), np.asarray(p) >= threshold
+    d = np.array([cost_per_1000(y[i], alarm[i], costs) - trivial_cost_per_1000(y[i], costs) for i in idx])
+    return {"delta_min_per_1000": float(cost_per_1000(y, alarm, costs) - trivial_cost_per_1000(y, costs)), "ci95": _ci(d)}
+
+
+def scored_with_ci(y, p, idx: list[np.ndarray], fpr: float = 0.05) -> dict:
+    """Point estimates and 95 % bootstrap CIs for the ranking and calibration metrics."""
+    s = score(y, p, fpr)
+    out: dict[str, float | list[float]] = {k: float(v) for k, v in s.items()}
+    fns: dict[str, Metric] = {
+        "pr_auc": pr_auc,
+        "roc_auc": lambda a, b: float(roc_auc_score(a, b)),
+        "recall_at_fpr": lambda a, b: recall_at_fpr(a, b, fpr),
+        "brier": lambda a, b: float(brier_score_loss(a, np.clip(b, 0, 1))),
+        "ece": expected_calibration_error,
+    }
+    for k, fn in fns.items():
+        out[f"{k}_ci95"] = bootstrap_ci(y, p, fn, idx)
+    return out

@@ -87,7 +87,7 @@ class Prediction(BaseModel):
 
 class PredictResponse(BaseModel):
     model: str
-    model_results_commit: str | None
+    model_version: str
     threshold: float
     predictions: list[Prediction]
     note: str
@@ -141,6 +141,7 @@ def models():
                 "title": b["card"]["title"],
                 "threshold": b["threshold"],
                 "trained_utc": b["trained_utc"],
+                "version": b["version"],
                 "test_pr_auc": t["pr_auc"],
                 "test_prevalence": b["card"]["metrics"]["test_prevalence"],
             }
@@ -162,11 +163,10 @@ def predict(req: PredictRequest):
     reasons = top_reasons(b["estimator"], X, req.top_k) if req.explain else [[] for _ in range(len(X))]
     return PredictResponse(
         model=req.model,
-        model_results_commit=b["card"].get("code_commit_of_results"),
+        model_version=b["version"],
         threshold=b["threshold"],
         predictions=[
-            Prediction(probability=round(float(pi), 4), alert=bool(pi >= b["threshold"]), top_reasons=r)
-            for pi, r in zip(p, reasons, strict=True)
+            Prediction(probability=float(pi), alert=bool(pi >= b["threshold"]), top_reasons=r) for pi, r in zip(p, reasons, strict=True)
         ],
         note="Calibrated probability on the model's development data. Reasons are TreeSHAP or linear contributions (log-odds) of the uncalibrated model. A screening signal for a person to review, not a decision.",
     )

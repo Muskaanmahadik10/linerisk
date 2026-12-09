@@ -1,7 +1,22 @@
 import numpy as np
 import pytest
 
-from linerisk.metrics import bootstrap_ci, cost_at, cost_curve, cost_threshold, expected_calibration_error, recall_at_fpr, score
+from linerisk.metrics import (
+    boot_indices,
+    bootstrap_ci,
+    confusion_at,
+    cost_curve,
+    cost_threshold,
+    cost_vs_trivial,
+    expected_calibration_error,
+    paired_bootstrap,
+    pr_auc,
+    recall_at_fpr,
+    score,
+    scored_with_ci,
+)
+
+COSTS = {"missed_failure": 10.0, "false_alarm": 1.0}
 
 
 def test_recall_at_fpr_respects_false_alarm_budget():
@@ -23,19 +38,26 @@ def test_cost_threshold_minimises_cost():
     rng = np.random.default_rng(0)
     y = (rng.random(2000) < 0.1).astype(int)
     p = np.clip(0.1 + 0.3 * y + rng.normal(0, 0.1, 2000), 0, 1)
-    t = cost_threshold(y, p, 10, 1)
-    _, cost = cost_curve(y, p, 10, 1)
-    assert cost_at(y, p, t, 10, 1)["cost_per_1000"] == pytest.approx(cost.min(), abs=0.1)
+    t = cost_threshold(y, p, COSTS)
+    _, cost = cost_curve(y, p, COSTS)
+    assert confusion_at(y, p, t, COSTS)["cost_min_per_1000"] == pytest.approx(cost.min(), abs=0.1)
 
 
-def test_cost_at_counts_and_trivial_policies():
+def test_cost_threshold_never_alarm_when_alarms_never_pay():
+    y = np.array([0] * 99 + [1])
+    p = np.r_[np.linspace(0.5, 0.9, 99), [0.1]]  # the failure scores lowest: alarming only adds false alarms
+    t = cost_threshold(y, p, COSTS)
+    assert confusion_at(y, p, t, COSTS)["fp"] == 0
+
+
+def test_confusion_counts_and_trivial_policies():
     y = np.array([0, 0, 1, 1])
     p = np.array([0.1, 0.6, 0.4, 0.9])
-    c = cost_at(y, p, 0.5, 10, 1)
+    c = confusion_at(y, p, 0.5, COSTS)
     assert (c["tp"], c["fp"], c["fn"], c["tn"]) == (1, 1, 1, 1)
-    assert c["cost_per_1000"] == pytest.approx((10 + 1) / 4 * 1000)
-    assert c["cost_never_alarm_per_1000"] == pytest.approx(20 / 4 * 1000)
-    assert c["cost_always_alarm_per_1000"] == pytest.approx(2 / 4 * 1000)
+    assert c["cost_min_per_1000"] == pytest.approx((10 + 1) / 4 * 1000)
+    assert c["cost_never_alarm_min_per_1000"] == pytest.approx(20 / 4 * 1000)
+    assert c["cost_always_alarm_min_per_1000"] == pytest.approx(2 / 4 * 1000)
 
 
 def test_ece_near_zero_when_calibrated():
@@ -54,9 +76,43 @@ def test_score_random_pr_auc_is_prevalence():
     assert s["roc_auc"] == pytest.approx(0.5, abs=0.02)
 
 
+def test_stratified_bootstrap_keeps_class_counts():
+    y = np.array([0] * 90 + [1] * 10)
+    for idx in boot_indices(y, 50, 0):
+        assert y[idx].sum() == 10 and len(idx) == 100
+
+
 def test_bootstrap_ci_brackets_point_estimate():
     rng = np.random.default_rng(3)
     y = (rng.random(400) < 0.2).astype(int)
     p = np.clip(0.4 * y + rng.random(400) * 0.6, 0, 1)
-    lo, hi = bootstrap_ci(y, p, lambda a, b: score(a, b)["pr_auc"], n=200)
-    assert lo <= score(y, p)["pr_auc"] <= hi
+    lo, hi = bootstrap_ci(y, p, pr_auc, boot_indices(y, 300, 0))
+    assert lo <= pr_auc(y, p) <= hi
+
+
+def test_paired_bootstrap_detects_real_difference_and_not_a_fake_one():
+    rng = np.random.default_rng(4)
+    y = (rng.random(1000) < 0.1).astype(int)
+    good = np.clip(0.5 * y + rng.random(1000) * 0.6, 0, 1)
+    noise = rng.random(1000)
+    idx = boot_indices(y, 500, 0)
+    real = paired_bootstrap(y, good, noise, pr_auc, idx)
+    assert real["delta"] > 0 and real["ci95"][0] > 0 and real["p_value"] < 0.01
+    same = paired_bootstrap(y, good, good + 1e-12, pr_auc, idx)
+    assert same["p_value"] > 0.5
+
+
+def test_cost_vs_trivial_negative_for_useful_model():
+    rng = np.random.default_rng(5)
+    y = (rng.random(2000) < 0.1).astype(int)
+    p = np.clip(0.6 * y + rng.random(2000) * 0.5, 0, 1)
+    r = cost_vs_trivial(y, p, cost_threshold(y, p, COSTS), COSTS, boot_indices(y, 200, 0))
+    assert r["delta_min_per_1000"] < 0 and r["ci95"][1] < 0
+
+
+def test_scored_with_ci_has_every_interval():
+    rng = np.random.default_rng(6)
+    y = (rng.random(300) < 0.2).astype(int)
+    s = scored_with_ci(y, rng.random(300), boot_indices(y, 50, 0))
+    for k in ("pr_auc", "roc_auc", "recall_at_fpr", "brier", "ece"):
+        assert s[f"{k}_ci95"][0] <= s[f"{k}_ci95"][1]

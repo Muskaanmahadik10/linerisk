@@ -11,3 +11,5 @@ models/
 mlflow.db
 mlruns/
 mlartifacts/
+smoke_out/
+results/locust*

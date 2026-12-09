@@ -1,42 +1,67 @@
-"""Model cards, generated from the measured results (nothing here is typed in by hand except the fixed text on
-intended use and known limitations)."""
+"""Model cards, generated from the measured results. Only the fixed text (intended use, out-of-scope use, known
+limitations, ethical notes) is written by hand; every number comes from results/<dataset>.json."""
 
 from __future__ import annotations
 
 DATA = {
     "secom": {
         "title": "SECOM yield (line-test fail) risk",
-        "source": "UCI SECOM (McCann & Johnston, 2008), CC BY 4.0. 1,567 units from a semiconductor process, 590 anonymised sensor/process measurements, pass/fail at in-house line test, timestamped July-October 2008.",
+        "source": "UCI SECOM (McCann & Johnston, 2008), CC BY 4.0. 1,567 units from a semiconductor process, 590 anonymised measurements, pass/fail at in-house line test, timestamped July-October 2008.",
         "inputs": "Any subset of the 590 measurements f000..f589 (missing values allowed; the model imputes them with training medians).",
-        "intended_use": "Rank units by risk of failing line test so an engineer can prioritise extra inspection. A screening signal for a human, not an automatic scrap or hold decision.",
+        "intended_use": "Rank units by risk of failing line test so an engineer can prioritise an extra inspection. A screening signal for a person.",
+        "out_of_scope": [
+            "Automatic scrap, hold or release decisions.",
+            "Any process other than the one that produced this 2008 data, or the same process after it drifted (see drift).",
+            "Root-cause statements about physical sensors: the features are anonymised.",
+        ],
         "limitations": [
-            "Measured on one fab's 2008 data with anonymised features: the model cannot say which physical sensor a feature is.",
-            "Strong drift over time: the latest 25 % of units differ sharply from the earlier units (see drift section). Performance on the later period is far below the cross-validated estimate.",
-            "Only 104 failures in total, 24 in the test period, so every test metric has a wide confidence interval.",
-            "Costs used for the threshold are assumptions (missed fail = 10 x false alarm), not measured plant costs.",
-            "No retraining schedule or monitoring service is implemented; the drift endpoint is a manual check.",
+            "Strong drift over time: the latest 25 % of units differ sharply from earlier units; see the drift and backtest sections.",
+            "Only 104 failures in total, so every metric has a wide confidence interval.",
+            "Costs behind the threshold are assumptions (missed fail 150 min, false alarm 15 min), not measured plant costs.",
+            "No scheduled retraining or monitoring service; /drift is an on-demand check.",
         ],
     },
     "ai4i": {
         "title": "AI4I machine failure risk",
-        "source": "UCI AI4I 2020 Predictive Maintenance (Matzka, 2020), CC BY 4.0. 10,000 synthetic records modelled on a real milling process; 339 failures across five failure modes.",
+        "source": "UCI AI4I 2020 Predictive Maintenance (Matzka, 2020), CC BY 4.0. 10,000 synthetic records modelled on a milling process; 339 failures across five failure modes.",
         "inputs": "machine_type (L/M/H), air_temp_k, process_temp_k, rotational_speed_rpm, torque_nm, tool_wear_min.",
-        "intended_use": "Estimate the probability that the current operating point leads to a machine failure, to support a maintenance decision by a person.",
+        "intended_use": "Estimate the probability that the current operating point ends in a machine failure, to support a maintenance decision by a person.",
+        "out_of_scope": [
+            "Real machines: the dataset is synthetic and its failure rules are fixed formulas.",
+            "Automatic machine stops.",
+            "Predicting random failures (RNF), which are random by construction.",
+        ],
         "limitations": [
-            "The dataset is synthetic: its failure modes follow fixed rules (e.g. power or overstrain thresholds), so high scores here say little about a real machine.",
-            "Random failures (RNF, 0.1 % of records) are random by construction and cannot be predicted.",
-            "Labels are not fully consistent: some records have a failure flag with no failure mode, or a mode flag with no failure (counts in the card).",
-            "Records have no timestamps; the split follows the record id, which behaves like a time axis in this data (temperatures follow a random walk along it).",
-            "Costs used for the threshold are assumptions (missed failure = 10 x false alarm), not measured costs.",
+            "Synthetic data: high scores here say little about a real machine; the documented generating rules are reported as a reference.",
+            "Records have no timestamps; the split follows the record id, which behaves like a time axis (temperatures random-walk along it).",
+            "Costs behind the threshold are assumptions (missed failure 300 min, false alarm 30 min).",
         ],
     },
 }
 
+ETHICS = "No personal data. Risk of over-trust: a probability can look more certain than the evidence; the CIs and the drift section are there to prevent that. Every output is advisory."
 
-def build_card(dataset: str, name: str, r: dict, retrained_test_pr_auc: float, reproduced: bool) -> dict:
+
+def build_card(dataset: str, name: str, r: dict, retrained_test_pr_auc: float, parity_max_abs_diff: float) -> dict:
     d = DATA[dataset]
     cv = r["configs"][r["selected"]]["cv"]
-    card = {
+    t = r["test"]
+    keys = (
+        "pr_auc",
+        "pr_auc_ci95",
+        "roc_auc",
+        "roc_auc_ci95",
+        "recall_at_fpr",
+        "recall_at_fpr_ci95",
+        "brier",
+        "brier_ci95",
+        "ece",
+        "ece_ci95",
+        "across_seeds",
+        "at_threshold",
+        "cost_vs_trivial",
+    )
+    return {
         "model": name,
         "title": d["title"],
         "code_commit_of_results": r.get("code_commit"),
@@ -52,6 +77,7 @@ def build_card(dataset: str, name: str, r: dict, retrained_test_pr_auc: float, r
         "inputs": d["inputs"],
         "output": "Calibrated probability of failure, an alert flag (probability >= threshold) and the features that pushed this prediction up or down.",
         "intended_use": d["intended_use"],
+        "out_of_scope_use": d["out_of_scope"],
         "model_details": {
             "configuration": r["selected"],
             "description": r["configs"][r["selected"]]["description"],
@@ -59,34 +85,35 @@ def build_card(dataset: str, name: str, r: dict, retrained_test_pr_auc: float, r
             "calibration": r["calibration"]["chosen"],
             "alert_threshold": r["threshold"]["value"],
             "threshold_rule": r["threshold"]["rule"],
+            "seeds": r["seeds"],
         },
         "metrics": {
             "cross_validated_dev": {
                 "cv": r["cv"],
-                "pr_auc": [cv["pr_auc_mean"], cv["pr_auc_std"]],
-                "roc_auc": [cv["roc_auc_mean"], cv["roc_auc_std"]],
-                f"recall_at_{int(r['false_alarm_rate_for_recall'] * 100)}pct_false_alarms": [
-                    cv["recall_at_fpr_mean"],
-                    cv["recall_at_fpr_std"],
-                ],
+                "pr_auc_mean_std": [cv["pr_auc_mean"], cv["pr_auc_std"]],
+                "roc_auc_mean_std": [cv["roc_auc_mean"], cv["roc_auc_std"]],
             },
-            "test": {k: v for k, v in r["test"].items() if k != "recall_by_failure_mode"},
+            "test": {k: t[k] for k in keys},
             "test_prevalence": r["prevalence_test"],
-            "retrained_test_pr_auc": retrained_test_pr_auc,
-            "retrained_model_reproduces_reported_test_pr_auc": reproduced,
+            "ship_criteria": {k: v for k, v in r["ship_criteria"].items() if not k.startswith("vs_")},
+            "serving_refit": {"test_pr_auc": retrained_test_pr_auc, "max_abs_prediction_diff_vs_experiment": parity_max_abs_diff},
         },
         "explanations": r.get("explanations", {}),
         "drift_dev_vs_test": {k: v for k, v in r.get("drift_dev_vs_test", {}).items() if k != "top"},
-        "limitations": d["limitations"] + ([f"Label notes: {r['label_notes']}"] if "label_notes" in r else []),
+        "limitations": d["limitations"],
+        "ethical_notes": ETHICS,
     }
-    if "recall_by_failure_mode" in r.get("test", {}):
-        card["metrics"]["test_recall_by_failure_mode"] = r["test"]["recall_by_failure_mode"]
-    return card
+
+
+def _ci(v) -> str:
+    return f"{v[0]:.3f}-{v[1]:.3f}"
 
 
 def to_markdown(card: dict) -> str:
     m, md = card["metrics"], card["model_details"]
     t = m["test"]
+    a = t["at_threshold"]
+    cvt = t["cost_vs_trivial"]
     lines = [
         f"# Model card: {card['model']}",
         "",
@@ -95,27 +122,32 @@ def to_markdown(card: dict) -> str:
         "## Intended use",
         card["intended_use"],
         "",
+        "## Out of scope",
+        *[f"- {x}" for x in card["out_of_scope_use"]],
+        "",
         "## Data",
         card["data"]["source"],
         "",
         f"Split: {card['data']['split']}. Development {card['data']['n_dev']} rows ({card['data']['positives_dev']} failures), test {card['data']['n_test']} rows ({card['data']['positives_test']} failures).",
         "",
-        "## Inputs and output",
-        f"- Inputs: {card['inputs']}",
-        f"- Output: {card['output']}",
-        "",
         "## Model",
-        f"- Configuration: `{md['configuration']}` ({md['description']}); chosen by {md['selection_rule']}.",
+        f"- `{md['configuration']}` ({md['description']}); chosen by {md['selection_rule']}.",
         f"- Calibration: {md['calibration']}. Alert threshold {md['alert_threshold']} ({md['threshold_rule']}).",
         "",
-        "## Measured performance",
-        f"- Cross-validated on development ({m['cross_validated_dev']['cv']}): PR-AUC {m['cross_validated_dev']['pr_auc'][0]:.3f} ± {m['cross_validated_dev']['pr_auc'][1]:.3f}.",
-        f"- Test: PR-AUC {t['pr_auc']:.3f} (95 % bootstrap CI {t['pr_auc_ci95'][0]:.3f}-{t['pr_auc_ci95'][1]:.3f}; a random ranking scores the prevalence, {m['test_prevalence']:.3f}), ROC-AUC {t['roc_auc']:.3f}, recall at 5 % false alarms {t['recall_at_fpr']:.3f}, Brier {t['brier']:.4f}.",
-        f"- At the alert threshold on test: {t['at_threshold']['tp']} of {t['at_threshold']['tp'] + t['at_threshold']['fn']} failures flagged, {t['at_threshold']['fp']} false alarms; cost {t['at_threshold']['cost_per_1000']} per 1000 units vs {t['at_threshold']['cost_never_alarm_per_1000']} for never alarming.",
-        f"- Serving model refitted from the recorded recipe: test PR-AUC {m['retrained_test_pr_auc']} (reproduces the reported value: {m['retrained_model_reproduces_reported_test_pr_auc']}).",
+        "## Measured performance (test split, 95 % bootstrap CIs)",
+        f"- PR-AUC {t['pr_auc']:.3f} ({_ci(t['pr_auc_ci95'])}); a random ranking scores the prevalence, {m['test_prevalence']:.3f}.",
+        f"- ROC-AUC {t['roc_auc']:.3f} ({_ci(t['roc_auc_ci95'])}); recall at 5 % false alarms {t['recall_at_fpr']:.3f} ({_ci(t['recall_at_fpr_ci95'])}).",
+        f"- Brier {t['brier']:.4f} ({t['brier_ci95'][0]:.4f}-{t['brier_ci95'][1]:.4f}); ECE {t['ece']:.3f} ({_ci(t['ece_ci95'])}).",
+        f"- Across {len(md['seeds']['model_seeds'])} model seeds: PR-AUC {t['across_seeds']['pr_auc']['mean']:.3f} ± {t['across_seeds']['pr_auc']['std']:.3f}.",
+        f"- At the threshold: {a['tp']} of {a['tp'] + a['fn']} failures flagged, {a['fp']} false alarms. Cost minus the better trivial policy: {cvt['delta_min_per_1000']:+.0f} min per 1000 units (95 % CI {cvt['ci95'][0]:+.0f} to {cvt['ci95'][1]:+.0f}).",
+        f"- Ready to ship under the docs/PROBLEM.md criteria: **{'yes' if m['ship_criteria']['ready_to_ship'] else 'no'}**.",
+        f"- The serving refit reproduces the experiment's test predictions (max |diff| {m['serving_refit']['max_abs_prediction_diff_vs_experiment']:.1e}).",
         "",
         "## Limitations",
         *[f"- {x}" for x in card["limitations"]],
+        "",
+        "## Ethical notes",
+        card["ethical_notes"],
         "",
     ]
     return "\n".join(lines)

@@ -9,8 +9,11 @@ Portfolio project (classical ML, no LLMs). Two public UCI datasets:
 - **SECOM**: 1,567 semiconductor units, 590 anonymised process measurements, pass/fail at line test, 6.6 % fails, 4.5 % of values missing.
 - **AI4I 2020**: 10,000 synthetic milling-machine records, 3.4 % failures across five failure modes.
 
-<!-- SUMMARY:start -->
-<!-- SUMMARY:end -->
+**SECOM:** <!-- SUMMARY:secom:start -->
+<!-- SUMMARY:secom:end -->
+
+**AI4I:** <!-- SUMMARY:ai4i:start -->
+<!-- SUMMARY:ai4i:end -->
 
 ## Results
 
@@ -26,6 +29,11 @@ All numbers below are written into this file by `python -m linerisk.report` from
 
 <!-- RESULTS:ai4i:start -->
 <!-- RESULTS:ai4i:end -->
+
+## Serving latency
+
+<!-- LATENCY:start -->
+<!-- LATENCY:end -->
 
 ## Method
 

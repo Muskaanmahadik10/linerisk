@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 
 from linerisk.data import AI4I_FAILURE_MODES
-from linerisk.experiment import oof_predictions
+from linerisk.experiment import cv_splits, oof_predictions
 from linerisk.features import Ai4iFeatures, CorrelationFilter, DropSparseColumns, missingness_summary
 from linerisk.pipelines import build_secom, get_config, make_estimator, split
 
@@ -35,7 +35,8 @@ def test_imputer_statistics_come_from_training_fold_only(secom_ds):
 
 
 def test_oof_predicts_every_row_once_per_repeat(secom_ds):
-    oof = oof_predictions(lambda: make_estimator("secom", "logreg_all", 5.0), secom_ds.X, secom_ds.y, folds=3, repeats=2)
+    splits = cv_splits(secom_ds.y, 3, 2)
+    oof = oof_predictions(lambda: make_estimator("secom", "logreg_all", 5.0), secom_ds.X, secom_ds.y, splits, 3)
     assert oof.shape == (2, len(secom_ds.y))
     assert not np.isnan(oof).any()
 
