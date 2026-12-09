@@ -48,7 +48,7 @@ by one command, so they do not depend on anyone's word. It is not work done for 
 
 ## 5. How it was delivered
 
-- `make reproduce` runs everything from raw data (15-21 minutes on a 2-core laptop CPU) and rewrites the README
+- `make reproduce` runs everything from raw data (about 7 minutes on a 2-core laptop CPU) and rewrites the README
   tables; CI fails if the README and `results/*.json` disagree.
 - pytest: data contracts, leakage, metrics, an end-to-end run on synthetic data, the API, behavioural tests
   (directional, invariance, minimum functionality) and a training/serving parity test.
@@ -68,7 +68,7 @@ by one command, so they do not depend on anyone's word. It is not work done for 
 | Verdict (pre-registered criteria) | **not ready to ship** | ready as a screening aid |
 
 Serving latency (Locust, 10 concurrent users, one uvicorn worker, Intel i3-1115G4 laptop, explanations on): AI4I
-p50 580 ms / p95 930 ms; SECOM p50 2400 ms / p95 3100 ms. One worker saturates at about 3 requests/s, so most of
+p50 410 ms / p95 570 ms; SECOM p50 1500 ms / p95 1800 ms. One worker saturates at about 4-5 requests/s, so most of
 this is queueing; it varied about 2x between runs with background load.
 
 The honest headline: on AI4I the model clearly beats every simpler rung and saves cost under the assumed costs. On

@@ -1,7 +1,7 @@
 {
   "dataset": "secom",
-  "generated_utc": "2026-12-09T20:43:01Z",
-  "code_commit": "3174556",
+  "generated_utc": "2026-12-09T21:31:30Z",
+  "code_commit": "7f0d1cf",
   "python": "3.13.14",
   "seeds": {
     "split_and_folds": 42,
@@ -65,7 +65,7 @@
         "roc_auc_std": 0.0,
         "recall_at_fpr_mean": 0.0,
         "recall_at_fpr_std": 0.0,
-        "fit_seconds": 0.3
+        "fit_seconds": 0.2
       },
       "cv_paired_vs_selected": {
         "delta": 0.1186,
@@ -134,7 +134,7 @@
         "roc_auc_std": 0.0776,
         "recall_at_fpr_mean": 0.1375,
         "recall_at_fpr_std": 0.0968,
-        "fit_seconds": 2.5
+        "fit_seconds": 2.0
       },
       "cv_paired_vs_selected": {
         "delta": 0.0426,
@@ -203,7 +203,7 @@
         "roc_auc_std": 0.0681,
         "recall_at_fpr_mean": 0.1625,
         "recall_at_fpr_std": 0.0986,
-        "fit_seconds": 1.9
+        "fit_seconds": 1.4
       },
       "cv_paired_vs_selected": {
         "delta": 0.0762,
@@ -272,7 +272,7 @@
         "roc_auc_std": 0.0616,
         "recall_at_fpr_mean": 0.1437,
         "recall_at_fpr_std": 0.0836,
-        "fit_seconds": 2.3
+        "fit_seconds": 2.0
       },
       "cv_paired_vs_selected": {
         "delta": 0.0862,
@@ -341,7 +341,7 @@
         "roc_auc_std": 0.0614,
         "recall_at_fpr_mean": 0.2375,
         "recall_at_fpr_std": 0.1012,
-        "fit_seconds": 16.8
+        "fit_seconds": 19.7
       },
       "cv_paired_vs_selected": null,
       "test_uncalibrated": {
@@ -403,7 +403,7 @@
         "roc_auc_std": 0.0611,
         "recall_at_fpr_mean": 0.225,
         "recall_at_fpr_std": 0.1186,
-        "fit_seconds": 12.2
+        "fit_seconds": 20.6
       },
       "cv_paired_vs_selected": {
         "delta": 0.0243,
@@ -472,7 +472,7 @@
         "roc_auc_std": 0.0579,
         "recall_at_fpr_mean": 0.1938,
         "recall_at_fpr_std": 0.1081,
-        "fit_seconds": 4.3
+        "fit_seconds": 6.0
       },
       "cv_paired_vs_selected": {
         "delta": 0.0027,
@@ -541,7 +541,7 @@
         "roc_auc_std": 0.0797,
         "recall_at_fpr_mean": 0.2062,
         "recall_at_fpr_std": 0.0934,
-        "fit_seconds": 23.8
+        "fit_seconds": 21.3
       },
       "cv_paired_vs_selected": {
         "delta": 0.014,
@@ -1831,5 +1831,5 @@
     "secom.data": "20f0e7ee434f7dcbae0eea9ffff009a2b57f42d6b0dc9a5bd4f00782c0a3374c",
     "secom_labels.data": "126884cf453705c9e61a903fe906f0665a3b45ce3639e621edc5c93c89627e03"
   },
-  "runtime_seconds": 630.5
+  "runtime_seconds": 224.6
 }

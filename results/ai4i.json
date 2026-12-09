@@ -1,7 +1,7 @@
 {
   "dataset": "ai4i",
-  "generated_utc": "2026-12-09T20:53:24Z",
-  "code_commit": "3174556",
+  "generated_utc": "2026-12-09T21:35:08Z",
+  "code_commit": "7f0d1cf",
   "python": "3.13.14",
   "seeds": {
     "split_and_folds": 42,
@@ -53,7 +53,7 @@
         "roc_auc_std": 0.0,
         "recall_at_fpr_mean": 0.0,
         "recall_at_fpr_std": 0.0,
-        "fit_seconds": 0.1
+        "fit_seconds": 0.0
       },
       "cv_paired_vs_selected": {
         "delta": 0.8698,
@@ -122,7 +122,7 @@
         "roc_auc_std": 0.0169,
         "recall_at_fpr_mean": 0.1867,
         "recall_at_fpr_std": 0.0399,
-        "fit_seconds": 0.4
+        "fit_seconds": 0.1
       },
       "cv_paired_vs_selected": {
         "delta": 0.7398,
@@ -191,7 +191,7 @@
         "roc_auc_std": 0.0096,
         "recall_at_fpr_mean": 0.24,
         "recall_at_fpr_std": 0.0196,
-        "fit_seconds": 0.5
+        "fit_seconds": 0.1
       },
       "cv_paired_vs_selected": {
         "delta": 0.4166,
@@ -260,7 +260,7 @@
         "roc_auc_std": 0.0168,
         "recall_at_fpr_mean": 0.585,
         "recall_at_fpr_std": 0.0574,
-        "fit_seconds": 0.8
+        "fit_seconds": 0.3
       },
       "cv_paired_vs_selected": {
         "delta": 0.4752,
@@ -329,7 +329,7 @@
         "roc_auc_std": 0.0123,
         "recall_at_fpr_mean": 0.6367,
         "recall_at_fpr_std": 0.0532,
-        "fit_seconds": 1.4
+        "fit_seconds": 0.5
       },
       "cv_paired_vs_selected": {
         "delta": 0.4217,
@@ -398,7 +398,7 @@
         "roc_auc_std": 0.0133,
         "recall_at_fpr_mean": 0.9233,
         "recall_at_fpr_std": 0.0387,
-        "fit_seconds": 39.9
+        "fit_seconds": 19.9
       },
       "cv_paired_vs_selected": {
         "delta": 0.01,
@@ -467,7 +467,7 @@
         "roc_auc_std": 0.0122,
         "recall_at_fpr_mean": 0.8767,
         "recall_at_fpr_std": 0.0545,
-        "fit_seconds": 9.6
+        "fit_seconds": 1.6
       },
       "cv_paired_vs_selected": {
         "delta": 0.1662,
@@ -536,7 +536,7 @@
         "roc_auc_std": 0.0138,
         "recall_at_fpr_mean": 0.9133,
         "recall_at_fpr_std": 0.0341,
-        "fit_seconds": 6.6
+        "fit_seconds": 1.9
       },
       "cv_paired_vs_selected": {
         "delta": 0.0129,
@@ -605,7 +605,7 @@
         "roc_auc_std": 0.0139,
         "recall_at_fpr_mean": 0.9217,
         "recall_at_fpr_std": 0.0294,
-        "fit_seconds": 10.9
+        "fit_seconds": 2.9
       },
       "cv_paired_vs_selected": null,
       "test_uncalibrated": {
@@ -1777,5 +1777,5 @@
   "data_sha256": {
     "ai4i2020.csv": "dc6630cd9b1f0f853922fad78a1b6436570d3f1ec863f1dd5c4340ac56bc8a8e"
   },
-  "runtime_seconds": 507.8
+  "runtime_seconds": 108.0
 }

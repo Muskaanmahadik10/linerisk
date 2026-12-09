@@ -47,7 +47,7 @@ are kept apart: every choice was made on development data, and the test split wa
 ### SECOM: semiconductor line-test fail (yield)
 
 <!-- RESULTS:secom:start -->
-**Data.** 1175 development rows (80 failures) and 392 test rows (24 failures, prevalence 0.061); split ordered by timestamp: earliest 75% development, latest 25% test. Test rows duplicating a development row: 0 exact, 0 after rounding. CV: 2x repeated stratified 5-fold on the development split (10 folds). CIs: 1000 stratified bootstrap resamples. Generated 2026-12-09T20:43:01Z from commit `3174556`.
+**Data.** 1175 development rows (80 failures) and 392 test rows (24 failures, prevalence 0.061); split ordered by timestamp: earliest 75% development, latest 25% test. Test rows duplicating a development row: 0 exact, 0 after rounding. CV: 2x repeated stratified 5-fold on the development split (10 folds). CIs: 1000 stratified bootstrap resamples. Generated 2026-12-09T21:31:30Z from commit `7f0d1cf`.
 
 **Headline.** Selected `rf_all` (no calibration step). Test PR-AUC 0.078 (95 % CI 0.063-0.112) against a prevalence of 0.061; recall at 5 % false alarms 0.000 (0.000-0.000). Verdict: **not ready to ship** under the pre-registered criteria (failed: `2_beats_heuristic_p_lt_0.05`, `2_beats_linear_p_lt_0.05`, `3_cost_ci_below_trivial`).
 
@@ -141,7 +141,7 @@ Missingness (development): 4.8 % of cells; 24 columns over 50 % missing (dropped
 ### AI4I 2020: machine failure
 
 <!-- RESULTS:ai4i:start -->
-**Data.** 8000 development rows (300 failures) and 2000 test rows (39 failures, prevalence 0.019); split ordered by record id (UDI): earliest 80% development, latest 20% test. Test rows duplicating a development row: 0 exact, 0 after rounding. CV: 2x repeated stratified 5-fold on the development split (10 folds). CIs: 1000 stratified bootstrap resamples. Generated 2026-12-09T20:53:24Z from commit `3174556`.
+**Data.** 8000 development rows (300 failures) and 2000 test rows (39 failures, prevalence 0.019); split ordered by record id (UDI): earliest 80% development, latest 20% test. Test rows duplicating a development row: 0 exact, 0 after rounding. CV: 2x repeated stratified 5-fold on the development split (10 folds). CIs: 1000 stratified bootstrap resamples. Generated 2026-12-09T21:35:08Z from commit `7f0d1cf`.
 
 **Headline.** Selected `lgbm_physics_smote` (isotonic calibration). Test PR-AUC 0.770 (95 % CI 0.651-0.877) against a prevalence of 0.019; recall at 5 % false alarms 0.872 (0.744-0.974). Verdict: **ready to ship** as a screening aid under the pre-registered criteria.
 
@@ -239,12 +239,12 @@ Largest mean |SHAP| on test (log-odds, 9 model inputs): `rotational_speed_rpm`, 
 ## Serving latency
 
 <!-- LATENCY:start -->
-Measured 2026-12-09T21:05:11Z with Locust (10 concurrent users, 60 s, one uvicorn worker) on 11th Gen Intel(R) Core(TM) i3-1115G4 @ 3.00GHz, 4 logical CPUs, Windows 11, Python 3.13.14.
+Measured 2026-12-09T21:38:05Z with Locust (10 concurrent users, 60 s, one uvicorn worker) on 11th Gen Intel(R) Core(TM) i3-1115G4 @ 3.00GHz, 4 logical CPUs, Windows 11, Python 3.13.14.
 
 | Request | Requests | Failures | p50 ms | p95 ms | p99 ms | Requests/s |
 |---|---|---|---|---|---|---|
-| predict ai4i_failure (1 record, explain) | 180 | 0 | 580 | 930 | 2754 | 3.0 |
-| predict secom_yield (1 record, 590 inputs, explain) | 175 | 0 | 2400 | 3100 | 5900 | 3.0 |
+| predict ai4i_failure (1 record, explain) | 271 | 0 | 410 | 570 | 1500 | 4.6 |
+| predict secom_yield (1 record, 590 inputs, explain) | 256 | 0 | 1500 | 1800 | 3400 | 4.4 |
 <!-- LATENCY:end -->
 
 ## Method
@@ -293,7 +293,7 @@ mlflow ui --backend-store-uri sqlite:///mlflow.db                # browse the lo
 
 The steps also run one at a time: `python -m linerisk.data`, `python -m linerisk.experiment`,
 `python -m linerisk.train`, `python -m linerisk.report`. On a 2-core laptop CPU (the one in the latency section),
-the full `make reproduce` took 15-21 minutes, depending on what else was running.
+the full `make reproduce` took about 7 minutes and the CI smoke run about 1 minute.
 
 Docker (downloads the data and fits the recorded recipe at build time):
 
@@ -366,8 +366,8 @@ docs/             PROBLEM, DATASET_CARD, ARCHITECTURE, ERROR_ANALYSIS, INTERVIEW
 - **No hyperparameter search.** The configurations use fixed, modest defaults so that the comparison is between
   modelling choices. Tuning might move single numbers, but it is unlikely to fix SECOM's drift problem.
 - **Latency is a laptop number.** One uvicorn worker serves 10 concurrent users with explanations switched on. That
-  saturates it at about 3 requests/s, so the percentiles are mostly queueing time, and repeated runs on the same
-  laptop varied by up to about 2x with background load. SECOM is slower because it sends 590 inputs and explains a
+  saturates it at about 4-5 requests/s, so the percentiles are mostly queueing time. Repeated runs on the same laptop
+  varied by up to about 2x with background load; the table is from a run with nothing else heavy running. SECOM is slower because it sends 590 inputs and explains a
   random forest with `shap.TreeExplainer`. More workers, or explanations only on request, would be the first fixes.
 - **Model-score PSI mixes two effects.** It compares development out-of-fold scores with test scores. AI4I's test
   period has about half the development failure rate, so its large score PSI partly reflects label shift, not only
