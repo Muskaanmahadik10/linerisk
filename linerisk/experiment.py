@@ -143,11 +143,22 @@ class Tracker:
                 self.mlflow.log_artifact(str(a))
 
 
+# Files the pipeline itself writes; changes to them do not make the *code* dirty.
+GENERATED_PATHS = ("results", "README.md", "docs/ERROR_ANALYSIS.md")
+
+
 def git_commit() -> str:
+    """Short commit of the code, with "-dirty" if any tracked file other than the generated outputs has changed."""
     try:
-        return subprocess.run(
-            ["git", "describe", "--always", "--dirty"], capture_output=True, text=True, check=True, cwd=C.ROOT
-        ).stdout.strip()
+        head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, check=True, cwd=C.ROOT)
+        status = subprocess.run(
+            ["git", "status", "--porcelain", "--untracked-files=no", "--", ".", *[f":(exclude){g}" for g in GENERATED_PATHS]],
+            capture_output=True,
+            text=True,
+            check=True,
+            cwd=C.ROOT,
+        )
+        return head.stdout.strip() + ("-dirty" if status.stdout.strip() else "")
     except Exception:  # noqa: BLE001
         return "unknown"
 
