@@ -251,6 +251,43 @@ def render_latency(lat: dict) -> str:
     return "\n".join(out)
 
 
+def pval(p: float) -> str:
+    return "p < 0.001" if p < 0.001 else f"p {p:.2f}"
+
+
+def delta_ci(d: dict | None, fmt: str = "+.3f") -> str:
+    if not d:
+        return "not applicable (the selected model is this baseline)"
+    lo, hi = d["ci95"]
+    return f"{d['delta']:{fmt}} (95 % CI {lo:{fmt}} to {hi:{fmt}}), {pval(d['p_value'])}"
+
+
+def render_key_finding(secom: dict) -> str:
+    """The headline decision, as a quoted box at the top of the README."""
+    t, rs, sc = secom["test"], secom["random_split_comparison"], secom["ship_criteria"]
+    cost = t["cost_vs_trivial"]
+    verdict = (
+        "I decided not to ship the SECOM yield model" if not sc["ready_to_ship"] else "The SECOM yield model passed every ship criterion"
+    )
+    return "\n".join(
+        [
+            f"> **Key finding: {verdict}.** (real semiconductor data)",
+            ">",
+            f"> - A *random* split would report test PR-AUC **{rs['pr_auc']:.3f}** ({ci(rs['pr_auc_ci95'])}). The time-ordered hold-out "
+            f"(the latest {secom['n_test']} units, which is what a deployed model sees) gives **{t['pr_auc']:.3f}** ({ci(t['pr_auc_ci95'])}), "
+            f"against a prevalence of {secom['prevalence_test']:.3f}.",
+            f"> - It does not reliably beat the simple baselines. ΔPR-AUC vs the SPC-style heuristic: {delta_ci(sc['vs_heuristic'])}. "
+            f"vs logistic regression: {delta_ci(sc['vs_linear'])}.",
+            f"> - Expected cost vs the best trivial policy: {cost['delta_min_per_1000']:+.0f} engineer-minutes per 1000 units "
+            f"({cost['ci95'][0]:+.0f} to {cost['ci95'][1]:+.0f}), so no saving is shown.",
+            f"> - Why: the process drifted. A classifier separates development units from test units with AUC "
+            f"{secom['drift_dev_vs_test']['adversarial_auc_dev_vs_test']:.3f}.",
+            "> - **Evidence that would change this:** a later window where the model beats both baselines with p < 0.05 and "
+            "the cost CI lies below zero. Process context (tool, recipe and maintenance logs) to model the drift would also help.",
+        ]
+    )
+
+
 def sections(results_dir: Path | None = None) -> dict[str, str]:
     results_dir = results_dir or C.RESULTS_DIR
     out = {}
@@ -261,6 +298,8 @@ def sections(results_dir: Path | None = None) -> dict[str, str]:
             out[f"RESULTS:{d}"] = render_main(r)
             out[f"SUMMARY:{d}"] = summary(r)
             out[f"ERRORS:{d}"] = render_errors(r)
+    if (results_dir / "secom.json").exists():
+        out["KEYFINDING"] = render_key_finding(json.loads((results_dir / "secom.json").read_text(encoding="utf-8")))
     lat = results_dir / "latency.json"
     if lat.exists():
         out["LATENCY"] = render_latency(json.loads(lat.read_text(encoding="utf-8")))

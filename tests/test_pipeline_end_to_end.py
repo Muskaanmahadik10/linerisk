@@ -85,7 +85,7 @@ def test_report_fills_markers_and_check_mode(pipeline_run, tmp_path):
 
     readme = tmp_path / "README.md"
     readme.write_text(
-        "intro\n<!-- RESULTS:secom:start -->\nSTALE-TABLE\n<!-- RESULTS:secom:end -->\n<!-- RESULTS:ai4i:start -->\n<!-- RESULTS:ai4i:end -->\n"
+        "intro\n<!-- KEYFINDING:start -->\n<!-- KEYFINDING:end -->\n<!-- RESULTS:secom:start -->\nSTALE-TABLE\n<!-- RESULTS:secom:end -->\n<!-- RESULTS:ai4i:start -->\n<!-- RESULTS:ai4i:end -->\n"
         "<!-- ERRORS:ai4i:start -->\n<!-- ERRORS:ai4i:end -->\nend\n",
         encoding="utf-8",
     )
@@ -98,3 +98,5 @@ def test_report_fills_markers_and_check_mode(pipeline_run, tmp_path):
     r = pipeline_run["results"]["ai4i"]
     assert f"{r['test']['pr_auc']:.3f} ({r['test']['pr_auc_ci95'][0]:.3f}-{r['test']['pr_auc_ci95'][1]:.3f})" in text
     assert "by failure mode" in text and "Missed failures" in text and "Baseline ladder" in text
+    rs = pipeline_run["results"]["secom"]["random_split_comparison"]
+    assert "**Key finding:" in text and f"**{rs['pr_auc']:.3f}**" in text  # random-split number in the headline box

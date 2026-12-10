@@ -1,5 +1,17 @@
 # LineRisk
 
+[![CI](https://github.com/Muskaanmahadik10/linerisk/actions/workflows/ci.yml/badge.svg)](https://github.com/Muskaanmahadik10/linerisk/actions/workflows/ci.yml)
+
+<!-- KEYFINDING:start -->
+> **Key finding: I decided not to ship the SECOM yield model.** (real semiconductor data)
+>
+> - A *random* split would report test PR-AUC **0.207** (0.145-0.345). The time-ordered hold-out (the latest 392 units, which is what a deployed model sees) gives **0.078** (0.063-0.112), against a prevalence of 0.061.
+> - It does not reliably beat the simple baselines. ΔPR-AUC vs the SPC-style heuristic: +0.005 (95 % CI -0.053 to +0.039), p 0.80. vs logistic regression: -0.018 (95 % CI -0.062 to +0.014), p 0.21.
+> - Expected cost vs the best trivial policy: +727 engineer-minutes per 1000 units (-765 to +2067), so no saving is shown.
+> - Why: the process drifted. A classifier separates development units from test units with AUC 0.993.
+> - **Evidence that would change this:** a later window where the model beats both baselines with p < 0.05 and the cost CI lies below zero. Process context (tool, recipe and maintenance logs) to model the drift would also help.
+<!-- KEYFINDING:end -->
+
 **Yield and machine-failure risk models on public manufacturing data, built the way a production ML model should be
 checked: leakage-safe cleaning, time-ordered evaluation, imbalance-aware metrics, calibrated probabilities, a
 cost-based alert threshold, SHAP explanations, a drift check, and a small API with a model card.**
@@ -7,24 +19,25 @@ cost-based alert threshold, SHAP explanations, a drift check, and a small API wi
 Portfolio project (classical ML, no LLMs). Two public UCI datasets:
 
 - **SECOM**: 1,567 semiconductor units, 590 anonymised process measurements, pass/fail at line test, 6.6 % fails, 4.5 % of values missing.
-- **AI4I 2020**: 10,000 synthetic milling-machine records, 3.4 % failures across five failure modes.
+- **AI4I 2020**: 10,000 **synthetic** milling-machine records from a published simulator, 3.4 % failures across five failure
+  modes. Its results show the method works when there is signal; they are not evidence about real machines.
 
-**SECOM:** <!-- SUMMARY:secom:start -->
+**SECOM (real data):** <!-- SUMMARY:secom:start -->
 Selected `rf_all` (no calibration step). Test PR-AUC 0.078 (95 % CI 0.063-0.112) against a prevalence of 0.061; recall at 5 % false alarms 0.000 (0.000-0.000). Verdict: **not ready to ship** under the pre-registered criteria (failed: `2_beats_heuristic_p_lt_0.05`, `2_beats_linear_p_lt_0.05`, `3_cost_ci_below_trivial`).
 <!-- SUMMARY:secom:end -->
 
-**AI4I:** <!-- SUMMARY:ai4i:start -->
+**AI4I (synthetic data):** <!-- SUMMARY:ai4i:start -->
 Selected `lgbm_physics_smote` (isotonic calibration). Test PR-AUC 0.770 (95 % CI 0.651-0.877) against a prevalence of 0.019; recall at 5 % false alarms 0.872 (0.744-0.974). Verdict: **ready to ship** as a screening aid under the pre-registered criteria.
 <!-- SUMMARY:ai4i:end -->
 
 ## What I found
 
-- **AI4I: the model earns its place.** Each rung of the ladder beats the one below it on the same test rows (paired
+- **AI4I (synthetic): the model earns its place.** Each rung of the ladder beats the one below it on the same test rows (paired
   bootstrap), and the whole CI of the expected-cost difference lies below the best trivial policy. The three physics
   features (temperature difference, mechanical power, tool wear x torque) matter most: removing them costs more
   PR-AUC than any other ablation. Most misses are tool-wear failures, which the dataset's generator triggers at a
   random wear time between 200 and 240 minutes ([error analysis](docs/ERROR_ANALYSIS.md)).
-- **SECOM: not ready to ship, and the reason is drift, not tuning.** Cross-validation on the development period ranks
+- **SECOM (real): not ready to ship, and the reason is drift, not tuning.** Cross-validation on the development period ranks
   the random forest first. On the latest 25 % of units, it is not significantly better than logistic regression or
   an SPC-style heuristic, and none of the LightGBM variants is clearly better either. A classifier can tell development units from test units almost perfectly (adversarial AUC in
   the table), more than half of the features have PSI > 0.25, and the same recipe on a random split scores far higher.
@@ -44,7 +57,7 @@ All numbers below are written into this file by `python -m linerisk.report` from
 and the results disagree. Nothing in these tables is typed by hand. Development out-of-fold numbers and test numbers
 are kept apart: every choice was made on development data, and the test split was not used for any of them.
 
-### SECOM: semiconductor line-test fail (yield)
+### SECOM (real data): semiconductor line-test fail (yield)
 
 <!-- RESULTS:secom:start -->
 **Data.** 1175 development rows (80 failures) and 392 test rows (24 failures, prevalence 0.061); split ordered by timestamp: earliest 75% development, latest 25% test. Test rows duplicating a development row: 0 exact, 0 after rounding. CV: 2x repeated stratified 5-fold on the development split (10 folds). CIs: 1000 stratified bootstrap resamples. Generated 2026-12-09T21:31:30Z from commit `7f0d1cf`.
@@ -138,7 +151,7 @@ Missingness (development): 4.8 % of cells; 24 columns over 50 % missing (dropped
 [calibration_oof](results/figures/secom_calibration_oof.png) [cost_threshold](results/figures/secom_cost_threshold.png) [decay](results/figures/secom_decay.png) [drift_psi](results/figures/secom_drift_psi.png) [missingness](results/figures/secom_missingness.png) [pr_test](results/figures/secom_pr_test.png) [shap_test](results/figures/secom_shap_test.png)
 <!-- RESULTS:secom:end -->
 
-### AI4I 2020: machine failure
+### AI4I 2020 (synthetic data): machine failure
 
 <!-- RESULTS:ai4i:start -->
 **Data.** 8000 development rows (300 failures) and 2000 test rows (39 failures, prevalence 0.019); split ordered by record id (UDI): earliest 80% development, latest 20% test. Test rows duplicating a development row: 0 exact, 0 after rounding. CV: 2x repeated stratified 5-fold on the development split (10 folds). CIs: 1000 stratified bootstrap resamples. Generated 2026-12-09T21:35:08Z from commit `7f0d1cf`.
