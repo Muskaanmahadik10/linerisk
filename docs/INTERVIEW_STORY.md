@@ -87,5 +87,5 @@ alarm) and chose the threshold with the lowest expected cost on out-of-fold pred
 4,000 engineer-minutes per 1,000 readings against the best trivial policy (CI -4800 to -3135).
 
 **"Leakage audit."** AI4I ships five failure-mode flags that are only known after the failure, so a model using them
-looks almost perfect. I removed them and the ids, rejected them at the API, and checked that no test row duplicates a
+would be reading the answer. I removed them and the ids, rejected them at the API, and checked that no test row duplicates a
 training row. All preprocessing is refitted inside each fold, and a test checks the imputer sees training rows only.
