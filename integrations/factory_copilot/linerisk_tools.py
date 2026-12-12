@@ -21,7 +21,7 @@ from typing import Any, Literal
 import httpx
 from pydantic import BaseModel, Field
 
-NOTE = "Calibrated probability from a LineRisk model trained on public UCI data; a screening signal, not a diagnosis."
+NOTE = "Probability (calibrated where the model card says so) from a LineRisk model trained on public UCI data; a screening signal, not a diagnosis."
 
 
 class MachineFailureRiskIn(BaseModel):
