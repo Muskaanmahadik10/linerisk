@@ -37,10 +37,10 @@ def ci(v, nd: int = 3) -> str:
     return f"{v[0]:.{nd}f}-{v[1]:.{nd}f}"
 
 
-def p_fmt(p: float, n_boot: int) -> str:
-    """Bootstrap p-values are floored at 1/n_boot (no resample with the opposite sign), so the smallest value is
-    printed as '≤ 1/n_boot', never as a strict inequality below the method's resolution."""
-    return f"≤ {1 / n_boot:.3f}" if p <= 1 / n_boot else f"{p:.3f}"
+def p_fmt(p: float, n_boot: int, nd: int = 3) -> str:
+    """Resampling p-values are floored at 1/n (no resample as extreme), so the smallest value is printed as
+    '≤ 1/n', never as a strict inequality or a zero below the method's resolution."""
+    return f"≤ {1 / n_boot:.{nd}f}" if p <= 1 / n_boot + 1e-12 else f"{p:.{nd}f}"
 
 
 def pct(v: float, nd: int = 1) -> str:
@@ -161,8 +161,8 @@ def render_main(r: dict) -> str:
     if "random_ranking_null" in r:
         rn = r["random_ranking_null"]
         out.append(
-            f"| PR-AUC of a random ranking of the same test rows ({rn['n_draws']} draws) | expected {rn['expected_pr_auc']:.3f} "
-            f"(95 % range {ci(rn['range95'])}); one-sided p of the model's PR-AUC {rn['p_value_one_sided']:.3f} |"
+            f"| PR-AUC of a random ranking of the same test rows ({rn['n_draws']} draws) | expected {rn['expected_pr_auc']:.4f} "
+            f"(95 % range {ci(rn['range95'])}); one-sided p of the model's PR-AUC {p_fmt(rn['p_value_one_sided'], rn['n_draws'], 4)} |"
         )
     out += [
         f"| Recall @ 5 % false alarms (ranking diagnostic, cut-off from test negatives) | {t['recall_at_fpr']:.3f} ({ci(t['recall_at_fpr_ci95'])}); across seeds {seeds['recall_at_fpr']['mean']:.3f} ± {seeds['recall_at_fpr']['std']:.3f} |",
@@ -344,7 +344,7 @@ def render_key_finding(secom: dict) -> str:
             f"(the latest {secom['n_test']} units, all later than the development data) gives **{t['pr_auc']:.3f}** ({ci(t['pr_auc_ci95'])}), "
             f"against a prevalence of {secom['prevalence_test']:.3f}"
             + (
-                f" and an expected {secom['random_ranking_null']['expected_pr_auc']:.3f} for a random ranking of the same units "
+                f" and an expected {secom['random_ranking_null']['expected_pr_auc']:.4f} for a random ranking of the same units "
                 f"(one-sided p {secom['random_ranking_null']['p_value_one_sided']:.2f})"
                 if "random_ranking_null" in secom
                 else ""

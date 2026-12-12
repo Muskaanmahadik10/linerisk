@@ -64,7 +64,7 @@ by one command, so they do not depend on anyone's word. It is not work done for 
 | | SECOM (yield, real data) | AI4I (machine failure, synthetic data) |
 |---|---|---|
 | Selected model | random forest, no calibration step | LightGBM + physics features + SMOTE, isotonic calibration |
-| Test PR-AUC | 0.078 (0.063-0.112), prevalence 0.061; a random ranking averages 0.075 | 0.770 (0.651-0.877), prevalence 0.019 |
+| Test PR-AUC | 0.078 (0.063-0.112), prevalence 0.061; a random ranking averages 0.0745 | 0.770 (0.651-0.877), prevalence 0.019 |
 | At the alert threshold chosen on development data | 4 of 24 failures caught, 59 false alarms on 368 good units (16 %) | 27 of 39 failures caught (69 %), 2 false alarms on 1961 good units (0.10 %) |
 | Recall at 5 % false alarms (ranking diagnostic, cut-off from test negatives) | 0.000 (0.000-0.000) | 0.872 (0.744-0.974) |
 | ΔPR-AUC vs logistic regression (paired bootstrap) | -0.018 (-0.062 to +0.014), p 0.21: not better | +0.335 (+0.213 to +0.451), p ≤ 0.001 (no resample of 1000 went the other way) |

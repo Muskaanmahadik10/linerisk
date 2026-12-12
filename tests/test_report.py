@@ -13,6 +13,7 @@ def test_smallest_bootstrap_p_value_is_not_printed_as_strictly_smaller():
     assert report.p_fmt(0.21, 1000) == "0.210"
     assert report.pval(0.001, 1000) == "p ≤ 0.001"
     assert "<" not in report.p_fmt(0.001, 1000)
+    assert report.p_fmt(0.0001, 10000, 4) == "≤ 0.0001"  # random-ranking null with 10000 draws (stored rounded)
 
 
 def test_at_threshold_reports_realised_rates_with_wilson_cis():

@@ -5,7 +5,7 @@
 <!-- KEYFINDING:start -->
 > **Key finding: I would not ship the SECOM yield model.** (offline evaluation of a portfolio prototype on real semiconductor data)
 >
-> - A *random* split would report test PR-AUC **0.207** (0.145-0.345). The time-ordered hold-out (the latest 392 units, all later than the development data) gives **0.078** (0.063-0.112), against a prevalence of 0.061. The two test sets hold different units (24 failures in the ordered one), so the gap is split sensitivity, not a controlled effect.
+> - A *random* split would report test PR-AUC **0.207** (0.145-0.345). The time-ordered hold-out (the latest 392 units, all later than the development data) gives **0.078** (0.063-0.112), against a prevalence of 0.061 and an expected 0.0745 for a random ranking of the same units (one-sided p 0.32). The two test sets hold different units (24 failures in the ordered one), so the gap is split sensitivity, not a controlled effect.
 > - No reliable improvement over the simple baselines. ΔPR-AUC vs the SPC-style heuristic: +0.005 (95 % CI -0.053 to +0.039), p 0.80. vs logistic regression: -0.018 (95 % CI -0.062 to +0.014), p 0.21.
 > - Expected cost vs the best trivial policy, under assumed costs: +727 engineer-minutes per 1000 units (-765 to +2067), so no saving is shown.
 > - What changed: a classifier separates development units from test units with AUC 0.993, so the inputs shifted between the periods. This evaluation cannot isolate why performance dropped (shift, a small test set or untuned models).
@@ -69,7 +69,7 @@ exploratory looks are disclosed in [docs/PROBLEM.md](docs/PROBLEM.md).
 ### SECOM (real data): semiconductor line-test fail (yield)
 
 <!-- RESULTS:secom:start -->
-**Data.** 1175 development rows (80 failures) and 392 test rows (24 failures, prevalence 0.061); split ordered by timestamp: earliest 75% development, latest 25% test. Test rows duplicating a development row: 0 exact, 0 after rounding. CV: 2x repeated stratified 5-fold on the development split (10 folds). CIs: 1000 class-stratified bootstrap resamples of the test rows, so they describe uncertainty on this one hold-out (fixed prevalence, rows treated as independent, no period-to-period variation); p-values are paired bootstrap, two-sided, floored at 1/1000. Generated 2026-12-09T21:31:30Z from commit `7f0d1cf`.
+**Data.** 1175 development rows (80 failures) and 392 test rows (24 failures, prevalence 0.061); split ordered by timestamp: earliest 75% development, latest 25% test. Test rows duplicating a development row: 0 exact, 0 after rounding. CV: 2x repeated stratified 5-fold on the development split (10 folds). CIs: 1000 class-stratified bootstrap resamples of the test rows, so they describe uncertainty on this one hold-out (fixed prevalence, rows treated as independent, no period-to-period variation); p-values are paired bootstrap, two-sided, floored at 1/1000. Generated 2026-12-12T14:02:37Z from commit `14decdf`.
 
 **Headline.** Selected `rf_all` (no calibration step). Test PR-AUC 0.078 (95 % CI 0.063-0.112) against a prevalence of 0.061. At the alert threshold chosen on development data: 4 of 24 failures flagged (recall 16.7 %, 95 % CI 6.7 %-35.9 %), 59 false alarms on 368 good units (false-alarm rate 16.03 %, 95 % CI 12.64 %-20.13 %). Verdict: **did not pass the offline screening criteria** on real semiconductor data, so it is not ready to ship (failed: `2_beats_heuristic_p_lt_0.05`, `2_beats_linear_p_lt_0.05`, `3_cost_ci_below_trivial`).
 
@@ -101,6 +101,7 @@ Selected model on test (`rf_all`, no calibration step, model seed 42, threshold 
 |---|---|
 | PR-AUC | 0.078 (0.063-0.112); across 5 model seeds 0.084 ± 0.012 |
 | ROC-AUC | 0.595 (0.486-0.697); across seeds 0.591 ± 0.015 |
+| PR-AUC of a random ranking of the same test rows (10000 draws) | expected 0.0745 (95 % range 0.049-0.130); one-sided p of the model's PR-AUC 0.3162 |
 | Recall @ 5 % false alarms (ranking diagnostic, cut-off from test negatives) | 0.000 (0.000-0.000); across seeds 0.058 ± 0.070 |
 | Brier score | 0.0578 (0.0569-0.0587) |
 | Expected calibration error | 0.042 (0.038-0.067) |
@@ -163,7 +164,7 @@ Missingness (development): 4.8 % of cells; 24 columns over 50 % missing (dropped
 ### AI4I 2020 (synthetic data): machine failure
 
 <!-- RESULTS:ai4i:start -->
-**Data.** 8000 development rows (300 failures) and 2000 test rows (39 failures, prevalence 0.019); split ordered by record id (UDI): earliest 80% development, latest 20% test. Test rows duplicating a development row: 0 exact, 0 after rounding. CV: 2x repeated stratified 5-fold on the development split (10 folds). CIs: 1000 class-stratified bootstrap resamples of the test rows, so they describe uncertainty on this one hold-out (fixed prevalence, rows treated as independent, no period-to-period variation); p-values are paired bootstrap, two-sided, floored at 1/1000. Generated 2026-12-09T21:35:08Z from commit `7f0d1cf`.
+**Data.** 8000 development rows (300 failures) and 2000 test rows (39 failures, prevalence 0.019); split ordered by record id (UDI): earliest 80% development, latest 20% test. Test rows duplicating a development row: 0 exact, 0 after rounding. CV: 2x repeated stratified 5-fold on the development split (10 folds). CIs: 1000 class-stratified bootstrap resamples of the test rows, so they describe uncertainty on this one hold-out (fixed prevalence, rows treated as independent, no period-to-period variation); p-values are paired bootstrap, two-sided, floored at 1/1000. Generated 2026-12-12T14:05:08Z from commit `14decdf`.
 
 **Headline.** Selected `lgbm_physics_smote` (isotonic calibration). Test PR-AUC 0.770 (95 % CI 0.651-0.877) against a prevalence of 0.019. At the alert threshold chosen on development data: 27 of 39 failures flagged (recall 69.2 %, 95 % CI 53.6 %-81.4 %), 2 false alarms on 1961 good units (false-alarm rate 0.10 %, 95 % CI 0.03 %-0.37 %). Verdict: **passed the offline screening criteria** on synthetic data from a published simulator, which is evidence about the simulator, not about real machines.
 
@@ -176,6 +177,8 @@ Baseline ladder on the test split. Each rung is compared with the rung below by 
 | 3. linear model | `logreg_physics` | 0.435 (0.301-0.575) | 0.916 (0.865-0.958) | 0.744 (0.564-0.872) | +0.344 (+0.201 to +0.471), p ≤ 0.001 |
 | 4. gradient boosting / trees | `lgbm_physics_smote` (selected, isotonic calibration) | 0.770 (0.651-0.877) | 0.971 (0.945-0.992) | 0.872 (0.744-0.974) | +0.335 (+0.213 to +0.451), p ≤ 0.001 |
 | reference | `doc_rules`: Reference: failure rules from the dataset documentation (close to the generator) | 0.637 (0.521-0.753) | 0.978 (0.957-0.991) | 0.513 (0.385-1.000) | reference minus selected: -0.133 (-0.226 to -0.045), p ≤ 0.001 |
+
+Expected cost, each policy at its own development-chosen threshold: selected `lgbm_physics_smote` 1830 vs reference `doc_rules` 1725 minutes per 1000 units (assumed costs). Selected minus reference: +105 (95 % CI -690 to +975); a positive value means the reference rules are cheaper. A better ranking (PR-AUC) does not by itself mean a lower cost at the alert threshold.
 
 All configurations, cross-validated on development (mean ± std over 10 folds; stratified folds, not time-ordered). The paired column is the selected model minus this configuration on the same out-of-fold rows; test columns are uncalibrated fits shown for transparency and were not used for any choice.
 
@@ -197,6 +200,7 @@ Selected model on test (`lgbm_physics_smote`, isotonic calibration, model seed 4
 |---|---|
 | PR-AUC | 0.770 (0.651-0.877); across 5 model seeds 0.768 ± 0.009 |
 | ROC-AUC | 0.971 (0.945-0.992); across seeds 0.974 ± 0.002 |
+| PR-AUC of a random ranking of the same test rows (10000 draws) | expected 0.0231 (95 % range 0.016-0.043); one-sided p of the model's PR-AUC ≤ 0.0001 |
 | Recall @ 5 % false alarms (ranking diagnostic, cut-off from test negatives) | 0.872 (0.744-0.974); across seeds 0.846 ± 0.036 |
 | Brier score | 0.0060 (0.0034-0.0088) |
 | Expected calibration error | 0.003 (0.002-0.006) |

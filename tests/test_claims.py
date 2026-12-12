@@ -36,7 +36,7 @@ def claims() -> list[tuple[str, str]]:
     story = [
         f"{st['pr_auc']:.3f} ({ci(st['pr_auc_ci95'])}), prevalence {s['prevalence_test']:.3f}",
         f"{at['pr_auc']:.3f} ({ci(at['pr_auc_ci95'])}), prevalence {a['prevalence_test']:.3f}",
-        f"a random ranking averages {s['random_ranking_null']['expected_pr_auc']:.3f}" if "random_ranking_null" in s else "",
+        f"a random ranking averages {s['random_ranking_null']['expected_pr_auc']:.4f}" if "random_ranking_null" in s else "",
         f"{sa['tp']} of {sa['tp'] + sa['fn']} failures caught, {sa['fp']} false alarms on {sa['fp'] + sa['tn']} good units",
         f"{aa['tp']} of {aa['tp'] + aa['fn']} failures caught ({round(100 * aa['tp'] / (aa['tp'] + aa['fn']))} %), {aa['fp']} false alarms on {aa['fp'] + aa['tn']} good units",
         f"{st['recall_at_fpr']:.3f} ({ci(st['recall_at_fpr_ci95'])})",
