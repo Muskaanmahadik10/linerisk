@@ -132,3 +132,27 @@ def test_scored_with_ci_has_every_interval():
     s = scored_with_ci(y, rng.random(300), boot_indices(y, 50, 0))
     for k in ("pr_auc", "roc_auc", "recall_at_fpr", "brier", "ece"):
         assert s[f"{k}_ci95"][0] <= s[f"{k}_ci95"][1]
+
+
+def test_paired_cost_and_wilson():
+    from linerisk.metrics import boot_indices, paired_cost, wilson
+
+    y = np.array([1, 1, 0, 0, 0, 0, 0, 0, 0, 0])
+    costs = {"false_alarm": 1.0, "missed_failure": 10.0}
+    a = np.array([1, 1, 0, 0, 0, 0, 0, 0, 0, 0], bool)  # perfect
+    b = np.zeros(10, bool)  # never alarm: 2 misses -> 20 per 10 units = 2000 per 1000
+    d = paired_cost(y, a, b, costs, boot_indices(y, 50, 0))
+    assert d["delta_min_per_1000"] == -2000 and d["ci95"][1] <= 0
+    lo, hi = wilson(27, 39)
+    assert 0.53 < lo < 0.54 and 0.81 < hi < 0.82  # textbook Wilson interval for 27/39
+    assert wilson(0, 10)[0] == 0.0 and wilson(0, 0) == [0.0, 1.0]
+
+
+def test_random_ranking_null_is_above_prevalence_for_few_positives():
+    from linerisk.metrics import random_ranking_null
+
+    y = np.r_[np.ones(24), np.zeros(368)]
+    rn = random_ranking_null(y, observed=0.078, n=2000, seed=0)
+    assert 0.070 < rn["expected_pr_auc"] < 0.079 and rn["expected_pr_auc"] > 24 / 392
+    assert 0.2 < rn["p_value_one_sided"] < 0.45
+    assert random_ranking_null(y, observed=0.9, n=500, seed=0)["p_value_one_sided"] == 1 / 501

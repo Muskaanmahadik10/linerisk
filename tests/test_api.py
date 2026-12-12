@@ -82,3 +82,23 @@ def test_missing_model_returns_503(tmp_path, monkeypatch):
         assert c.get("/health").json()["models"] == []
         assert c.post("/predict", json={"model": "ai4i_failure", "records": [AI4I_ROW]}).status_code == 503
     api._bundle.cache_clear()
+
+
+def test_api_enforces_the_training_data_contract(client):
+    """The audit's out-of-contract requests (LR-09) are refused, not scored."""
+    from linerisk.schemas import AI4I_RANGES
+
+    def ai4i(row):
+        return client.post("/predict", json={"model": "ai4i_failure", "records": [row]}).status_code
+
+    def secom(features):
+        return client.post("/predict", json={"model": "secom_yield", "records": [{"features": features}]}).status_code
+
+    assert ai4i(AI4I_ROW | {"air_temp_k": 300.0, "process_temp_k": 295.0}) == 422  # process colder than air
+    for k, (lo, hi) in AI4I_RANGES.items():
+        assert ai4i(AI4I_ROW | {k: hi + 1}) == 422, k
+        if lo > 0:
+            assert ai4i(AI4I_ROW | {k: lo - 1}) == 422, k
+    assert secom({"f000": 1e7}) == 422  # training contract: |x| < 1e6
+    assert secom({"f000": None}) == 422  # no observed measurement at all
+    assert secom({"f000": None, "f005": 2.0}) == 200  # partially observed rows are fine

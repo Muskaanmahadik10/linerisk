@@ -60,3 +60,24 @@ the bar.
 - Real deployment, real users, real plant costs. These are public datasets; the project is portfolio work.
 - Root-cause claims about SECOM sensors (the features are anonymised).
 - Automatic scrapping or automatic machine stops: every output is for a person to review.
+
+## 6. Clarifications after the independent audit (12 Dec 2026)
+
+Sections 1-5 above are unchanged from the version committed before the final run. An external audit of commit
+`682a32b` pointed out where their wording says more than the checks do. The bar itself is not moved; these notes
+say what each check actually tests.
+
+- **Criterion 1 compares with a constant score, not with random ranking.** "Lower CI bound above the test
+  prevalence" means the model beats a score that is the same for every unit (whose PR-AUC equals the prevalence).
+  With few failures, a *random* ranking scores higher than that on average: for the SECOM test split (392 units,
+  24 failures) its expected PR-AUC is about 0.075, and SECOM's 0.078 is not distinguishable from it (one-sided
+  p ≈ 0.3). The results now report this random-ranking comparison next to criterion 1. SECOM fails criteria 2 and 3
+  either way, so its verdict does not change.
+- **"Calibrated probability" (sections 1 and 2) holds only where calibration was selected.** Calibration is chosen
+  by out-of-fold Brier score, and "none" is a valid choice: SECOM's selected model has no calibration step, so its
+  output is a risk score. The model card and API say which applies.
+- **Recall at a 5 % false-alarm rate is a ranking diagnostic.** Its cut-off comes from the test negatives. The alert
+  rule is the cost threshold chosen on development data, and the results report its realised recall and false-alarm
+  rate with confidence intervals separately.
+- **"Good enough to ship" means "passed the offline screening criteria."** On AI4I that is evidence about the
+  simulator, not about real machines; nothing here is a release decision for a real line.

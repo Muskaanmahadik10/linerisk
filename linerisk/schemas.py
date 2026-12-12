@@ -10,8 +10,21 @@ import pandera.pandas as pa
 
 from linerisk.data import AI4I_FAILURE_MODES, AI4I_RAW_FEATURES, SECOM_FEATURES
 
+# One contract for training data and API requests (linerisk.api imports these).
+SECOM_ABS_MAX = 1e6
+AI4I_RANGES: dict[str, tuple[float, float]] = {
+    "air_temp_k": (280, 320),  # Kelvin; ~300 K in the data
+    "process_temp_k": (290, 330),
+    "rotational_speed_rpm": (500, 4000),
+    "torque_nm": (0, 120),
+    "tool_wear_min": (0, 300),
+}
+
 SECOM_X = pa.DataFrameSchema(
-    {c: pa.Column(float, nullable=True, checks=pa.Check(lambda s: s.dropna().abs() < 1e6, element_wise=False)) for c in SECOM_FEATURES},
+    {
+        c: pa.Column(float, nullable=True, checks=pa.Check(lambda s: s.dropna().abs() < SECOM_ABS_MAX, element_wise=False))
+        for c in SECOM_FEATURES
+    },
     strict=True,
     ordered=True,
     checks=[pa.Check(lambda df: df.isna().to_numpy().mean() < 0.10, error="more than 10 % of SECOM values missing")],
@@ -25,11 +38,11 @@ SECOM_META = pa.DataFrameSchema(
 AI4I_X = pa.DataFrameSchema(
     {
         "machine_type": pa.Column(str, pa.Check.isin(["L", "M", "H"])),
-        "air_temp_k": pa.Column(float, pa.Check.in_range(280, 320)),  # Kelvin; ~300 K in the data
-        "process_temp_k": pa.Column(float, pa.Check.in_range(290, 330)),
-        "rotational_speed_rpm": pa.Column(int, pa.Check.in_range(500, 4000)),
-        "torque_nm": pa.Column(float, pa.Check.in_range(0, 120)),
-        "tool_wear_min": pa.Column(int, pa.Check.in_range(0, 300)),
+        "air_temp_k": pa.Column(float, pa.Check.in_range(*AI4I_RANGES["air_temp_k"])),
+        "process_temp_k": pa.Column(float, pa.Check.in_range(*AI4I_RANGES["process_temp_k"])),
+        "rotational_speed_rpm": pa.Column(int, pa.Check.in_range(*AI4I_RANGES["rotational_speed_rpm"])),
+        "torque_nm": pa.Column(float, pa.Check.in_range(*AI4I_RANGES["torque_nm"])),
+        "tool_wear_min": pa.Column(int, pa.Check.in_range(*AI4I_RANGES["tool_wear_min"])),
     },
     strict=True,
     ordered=True,

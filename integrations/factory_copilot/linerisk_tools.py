@@ -3,7 +3,7 @@
 Factory Copilot (github.com/Muskaanmahadik10/factory-copilot) registers tools as
 `Tool(name, description, schema, handler, permission)`, where `schema` is a pydantic model and `handler` receives
 the validated arguments and returns a dict. This module builds tools of exactly that shape that call the LineRisk
-HTTP API, so the agent can ask "what is the failure risk at this operating point?" and cite a calibrated
+HTTP API, so the agent can ask "what is the failure risk at this operating point?" and cite a
 probability, the model's alert threshold and the features behind it.
 
     from integrations.factory_copilot.linerisk_tools import register_linerisk_tools

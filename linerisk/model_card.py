@@ -75,7 +75,15 @@ def build_card(dataset: str, name: str, r: dict, retrained_test_pr_auc: float, p
             "positives_test": r["positives_test"],
         },
         "inputs": d["inputs"],
-        "output": "Calibrated probability of failure, an alert flag (probability >= threshold) and the features that pushed this prediction up or down.",
+        "output": (
+            "Probability of failure from the selected model"
+            + (
+                " (no calibration step: read it as a risk score)"
+                if r["calibration"]["chosen"] == "none"
+                else f" ({r['calibration']['chosen']} calibration)"
+            )
+            + ", an alert flag (probability >= threshold) and the features that pushed this prediction up or down."
+        ),
         "intended_use": d["intended_use"],
         "out_of_scope_use": d["out_of_scope"],
         "model_details": {

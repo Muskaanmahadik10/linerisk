@@ -47,7 +47,9 @@ from linerisk.metrics import (
     cost_vs_trivial,
     expected_calibration_error,
     paired_bootstrap,
+    paired_cost,
     pr_auc,
+    random_ranking_null,
     recall_at_fpr,
     score,
     scored_with_ci,
@@ -324,8 +326,22 @@ def run(
         preds.append(p_rep)
     res["ladder"] = ladder
     refs = [n for n in names if get_config(dataset, n).rung == 0]
+    thr_sel = res["threshold"]["value"]
     res["references"] = {
-        n: paired_bootstrap(yt, test_p[n], p_test, pr_auc, idx_test) | {"note": get_config(dataset, n).description} for n in refs
+        n: paired_bootstrap(yt, test_p[n], p_test, pr_auc, idx_test)
+        | {
+            "note": get_config(dataset, n).description,
+            # expected cost of the selected model at its threshold minus the reference at its own development-chosen
+            # threshold (negative = the model is cheaper); a rank-metric win need not be a cost win
+            "cost_selected_minus_reference": paired_cost(
+                yt,
+                p_test >= thr_sel,
+                test_p[n] >= res["configs"][n]["test_uncalibrated"]["at_own_threshold"]["threshold"],
+                costs,
+                idx_test,
+            ),
+        }
+        for n in refs
     }
 
     # Ship criteria from docs/PROBLEM.md, evaluated mechanically.
@@ -340,6 +356,8 @@ def run(
         "4_ece_below_0.05": bool(res["test"]["ece"] < 0.05),
     }
     res["ship_criteria"] = crit | {"ready_to_ship": all(crit.values()), "vs_heuristic": vs_h, "vs_linear": vs_l}
+    # criterion 1 compares with a constant score; this is the finite-sample comparison with a random ranking
+    res["random_ranking_null"] = random_ranking_null(yt, res["test"]["pr_auc"], seed=SEED)
     print(f"[{dataset}] selected {best}+{calibration}: test PR-AUC {res['test']['pr_auc']:.3f} {res['test']['pr_auc_ci95']}", flush=True)
 
     # 7a. ablations: one component removed from the selected config, CV on the first repeat, paired vs the full model
@@ -557,7 +575,7 @@ def make_figures(
     from linerisk import plots
 
     D = dataset.upper()
-    curves = {f"{best} (selected, calibrated)": p_test}
+    curves = {f"{best} (selected, {'no calibration step' if calibration == 'none' else calibration + ' calibration'})": p_test}
     if linear and linear != best:
         curves[f"{linear} (linear)"] = test_p[linear]
     if heuristic:

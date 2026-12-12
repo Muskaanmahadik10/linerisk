@@ -2,7 +2,10 @@
 comments, so every number in those sections comes from the experiment output.
 
     python -m linerisk.report           # rewrite the generated sections
-    python -m linerisk.report --check   # exit 1 if any generated section is out of date (used in CI)
+    python -m linerisk.report --check   # exit 1 if any generated section is out of date, or a results file, target
+                                        # document or required marker is missing (used in CI)
+
+Hand-written numbers outside the markers are checked separately by tests/test_claims.py.
 """
 
 from __future__ import annotations
@@ -12,8 +15,22 @@ import sys
 from pathlib import Path
 
 from linerisk import config as C
+from linerisk.metrics import wilson
 
 TARGETS = [C.ROOT / "README.md", C.ROOT / "docs" / "ERROR_ANALYSIS.md"]
+# Every marker the public documents must contain; --check fails if one is missing or has no source data.
+REQUIRED = {
+    "README.md": ["KEYFINDING", "SUMMARY:secom", "SUMMARY:ai4i", "RESULTS:secom", "RESULTS:ai4i", "LATENCY"],
+    "ERROR_ANALYSIS.md": ["ERRORS:secom", "ERRORS:ai4i"],
+}
+SOURCE = {"secom": "real semiconductor data", "ai4i": "synthetic data from a published simulator"}
+CRITERIA = {  # display names: say what each mechanical check actually tests
+    "1_pr_auc_ci_above_prevalence": "PR-AUC 95 % CI lower bound above the test prevalence (the PR-AUC of a constant score; not a test against random ranking)",
+    "2_beats_heuristic_p_lt_0.05": "beats the SPC-style heuristic on PR-AUC, paired p < 0.05",
+    "2_beats_linear_p_lt_0.05": "beats the best linear model on PR-AUC, paired p < 0.05 (or is that model)",
+    "3_cost_ci_below_trivial": "expected-cost CI below the best trivial policy (assumed costs)",
+    "4_ece_below_0.05": "expected calibration error below 0.05",
+}
 
 
 def ci(v, nd: int = 3) -> str:
@@ -21,7 +38,24 @@ def ci(v, nd: int = 3) -> str:
 
 
 def p_fmt(p: float, n_boot: int) -> str:
-    return f"< {1 / n_boot:.3f}" if p <= 1 / n_boot else f"{p:.3f}"
+    """Bootstrap p-values are floored at 1/n_boot (no resample with the opposite sign), so the smallest value is
+    printed as '≤ 1/n_boot', never as a strict inequality below the method's resolution."""
+    return f"≤ {1 / n_boot:.3f}" if p <= 1 / n_boot else f"{p:.3f}"
+
+
+def pct(v: float, nd: int = 1) -> str:
+    return f"{v * 100:.{nd}f} %"
+
+
+def at_threshold(a: dict) -> str:
+    """Realised operating point at the development-chosen threshold, with 95 % Wilson intervals."""
+    pos, neg = a["tp"] + a["fn"], a["fp"] + a["tn"]
+    rl, rh = wilson(a["tp"], pos)
+    fl, fh = wilson(a["fp"], neg)
+    return (
+        f"{a['tp']} of {pos} failures flagged (recall {pct(a['tp'] / pos)}, 95 % CI {pct(rl)}-{pct(rh)}), "
+        f"{a['fp']} false alarms on {neg} good units (false-alarm rate {pct(a['fp'] / neg, 2)}, 95 % CI {pct(fl, 2)}-{pct(fh, 2)})"
+    )
 
 
 def cv_pm(cv: dict, key: str) -> str:
@@ -34,16 +68,18 @@ def cal_words(chosen: str) -> str:
 
 def summary(r: dict) -> str:
     t, s = r["test"], r["ship_criteria"]
-    verdict = (
-        "**ready to ship** as a screening aid under the pre-registered criteria"
-        if s["ready_to_ship"]
-        else "**not ready to ship** under the pre-registered criteria"
-    )
+    src = SOURCE.get(r["dataset"], r["dataset"])
+    if s["ready_to_ship"]:
+        verdict = f"**passed the offline screening criteria** on {src}" + (
+            ", which is evidence about the simulator, not about real machines" if r["dataset"] == "ai4i" else ""
+        )
+    else:
+        verdict = f"**did not pass the offline screening criteria** on {src}, so it is not ready to ship"
     failed = [k for k, v in s.items() if k[0].isdigit() and not v]
     why = f" (failed: {', '.join(f'`{k}`' for k in failed)})" if failed else ""
     return (
         f"Selected `{r['selected']}` ({cal_words(r['calibration']['chosen'])}). Test PR-AUC {t['pr_auc']:.3f} (95 % CI {ci(t['pr_auc_ci95'])}) "
-        f"against a prevalence of {r['prevalence_test']:.3f}; recall at 5 % false alarms {t['recall_at_fpr']:.3f} ({ci(t['recall_at_fpr_ci95'])}). "
+        f"against a prevalence of {r['prevalence_test']:.3f}. At the alert threshold chosen on development data: {at_threshold(t['at_threshold'])}. "
         f"Verdict: {verdict}{why}."
     )
 
@@ -54,13 +90,16 @@ def render_main(r: dict) -> str:
     out = [
         f"**Data.** {r['n_dev']} development rows ({r['positives_dev']} failures) and {r['n_test']} test rows ({r['positives_test']} failures, prevalence {r['prevalence_test']:.3f}); "
         f"split {r['split']}. Test rows duplicating a development row: {r['cross_split_duplicates']['exact']} exact, {list(r['cross_split_duplicates'].values())[1]} after rounding. "
-        f"CV: {r['cv']}. CIs: {nb} stratified bootstrap resamples. Generated {r['generated_utc']} from commit `{r['code_commit']}`.",
+        f"CV: {r['cv']}. CIs: {nb} class-stratified bootstrap resamples of the test rows, so they describe uncertainty on this one hold-out "
+        f"(fixed prevalence, rows treated as independent, no period-to-period variation); p-values are paired bootstrap, two-sided, floored at 1/{nb}. "
+        f"Generated {r['generated_utc']} from commit `{r['code_commit']}`.",
         "",
         f"**Headline.** {summary(r)}",
         "",
-        "Baseline ladder on the test split. Each rung is compared with the rung below by a paired bootstrap on the same test rows.",
+        "Baseline ladder on the test split. Each rung is compared with the rung below by a paired bootstrap on the same test rows. "
+        "Recall @ 5 % FA is a ranking diagnostic: its cut-off is set on the test negatives, so it is not the alert rule (that is the threshold row further down).",
         "",
-        "| Rung | Configuration | Test PR-AUC (95 % CI) | Test ROC-AUC (95 % CI) | Recall @ 5 % false alarms (95 % CI) | vs rung below: ΔPR-AUC (95 % CI), p |",
+        "| Rung | Configuration | Test PR-AUC (95 % CI) | Test ROC-AUC (95 % CI) | Recall @ 5 % FA, ranking diagnostic (95 % CI) | vs rung below: ΔPR-AUC (95 % CI), p |",
         "|---|---|---|---|---|---|",
     ]
     for e in r["ladder"]:
@@ -70,20 +109,30 @@ def render_main(r: dict) -> str:
             if "vs_rung_below" not in e
             else f"{e['vs_rung_below']['delta']:+.3f} ({e['vs_rung_below']['ci95'][0]:+.3f} to {e['vs_rung_below']['ci95'][1]:+.3f}), p {p_fmt(e['vs_rung_below']['p_value'], nb)}"
         )
-        name = f"`{e['config']}`" + (" (selected, calibrated)" if e["config"] == sel else "")
+        name = f"`{e['config']}`" + (f" (selected, {cal_words(r['calibration']['chosen'])})" if e["config"] == sel else "")
         out.append(
             f"| {e['rung']}. {e['rung_name']} | {name} | {t['pr_auc']:.3f} ({ci(t['pr_auc_ci95'])}) | {t['roc_auc']:.3f} ({ci(t['roc_auc_ci95'])}) | {t['recall_at_fpr']:.3f} ({ci(t['recall_at_fpr_ci95'])}) | {cmp} |"
         )
     for n, ref in r.get("references", {}).items():
         t = r["configs"][n]["test_uncalibrated"]
         out.append(
-            f"| reference | `{n}`: {ref['note']} | {t['pr_auc']:.3f} ({ci(t['pr_auc_ci95'])}) | {t['roc_auc']:.3f} ({ci(t['roc_auc_ci95'])}) | {t['recall_at_fpr']:.3f} ({ci(t['recall_at_fpr_ci95'])}) | vs selected: {ref['delta']:+.3f} ({ref['ci95'][0]:+.3f} to {ref['ci95'][1]:+.3f}), p {p_fmt(ref['p_value'], nb)} |"
+            f"| reference | `{n}`: {ref['note']} | {t['pr_auc']:.3f} ({ci(t['pr_auc_ci95'])}) | {t['roc_auc']:.3f} ({ci(t['roc_auc_ci95'])}) | {t['recall_at_fpr']:.3f} ({ci(t['recall_at_fpr_ci95'])}) | reference minus selected: {ref['delta']:+.3f} ({ref['ci95'][0]:+.3f} to {ref['ci95'][1]:+.3f}), p {p_fmt(ref['p_value'], nb)} |"
         )
+    for n, ref in r.get("references", {}).items():
+        if "cost_selected_minus_reference" in ref:
+            c, own = ref["cost_selected_minus_reference"], r["configs"][n]["test_uncalibrated"]["at_own_threshold"]
+            out += [
+                "",
+                f"Expected cost, each policy at its own development-chosen threshold: selected `{sel}` {r['test']['at_threshold']['cost_min_per_1000']:.0f} "
+                f"vs reference `{n}` {own['cost_min_per_1000']:.0f} minutes per 1000 units (assumed costs). Selected minus reference: "
+                f"{c['delta_min_per_1000']:+.0f} (95 % CI {c['ci95'][0]:+.0f} to {c['ci95'][1]:+.0f}); a positive value means the reference rules are cheaper. "
+                "A better ranking (PR-AUC) does not by itself mean a lower cost at the alert threshold.",
+            ]
     out += [
         "",
-        f"All configurations, cross-validated on development (mean ± std over {r['configs'][sel]['cv']['n_folds']} folds). The paired column compares each with the selected model on the same out-of-fold rows; test columns are uncalibrated fits shown for transparency and were not used for any choice.",
+        f"All configurations, cross-validated on development (mean ± std over {r['configs'][sel]['cv']['n_folds']} folds; stratified folds, not time-ordered). The paired column is the selected model minus this configuration on the same out-of-fold rows; test columns are uncalibrated fits shown for transparency and were not used for any choice.",
         "",
-        "| Configuration | Rung | CV PR-AUC | CV ROC-AUC | CV recall @ 5 % FA | ΔPR-AUC vs selected (95 % CI), p | Test PR-AUC (95 % CI) |",
+        "| Configuration | Rung | CV PR-AUC | CV ROC-AUC | CV recall @ 5 % FA | Selected minus this: ΔPR-AUC (95 % CI), p | Test PR-AUC (95 % CI) |",
         "|---|---|---|---|---|---|---|",
     ]
     for n, c in sorted(r["configs"].items(), key=lambda kv: -kv[1]["cv"]["pr_auc_mean"]):
@@ -108,23 +157,32 @@ def render_main(r: dict) -> str:
         "|---|---|",
         f"| PR-AUC | {t['pr_auc']:.3f} ({ci(t['pr_auc_ci95'])}); across {t['n_seeds']} model seeds {seeds['pr_auc']['mean']:.3f} ± {seeds['pr_auc']['std']:.3f} |",
         f"| ROC-AUC | {t['roc_auc']:.3f} ({ci(t['roc_auc_ci95'])}); across seeds {seeds['roc_auc']['mean']:.3f} ± {seeds['roc_auc']['std']:.3f} |",
-        f"| Recall @ 5 % false alarms | {t['recall_at_fpr']:.3f} ({ci(t['recall_at_fpr_ci95'])}); across seeds {seeds['recall_at_fpr']['mean']:.3f} ± {seeds['recall_at_fpr']['std']:.3f} |",
+    ]
+    if "random_ranking_null" in r:
+        rn = r["random_ranking_null"]
+        out.append(
+            f"| PR-AUC of a random ranking of the same test rows ({rn['n_draws']} draws) | expected {rn['expected_pr_auc']:.3f} "
+            f"(95 % range {ci(rn['range95'])}); one-sided p of the model's PR-AUC {rn['p_value_one_sided']:.3f} |"
+        )
+    out += [
+        f"| Recall @ 5 % false alarms (ranking diagnostic, cut-off from test negatives) | {t['recall_at_fpr']:.3f} ({ci(t['recall_at_fpr_ci95'])}); across seeds {seeds['recall_at_fpr']['mean']:.3f} ± {seeds['recall_at_fpr']['std']:.3f} |",
         f"| Brier score | {t['brier']:.4f} ({ci(t['brier_ci95'], 4)}) |",
         f"| Expected calibration error | {t['ece']:.3f} ({ci(t['ece_ci95'])}) |",
-        f"| At the alert threshold | {a['tp']} of {a['tp'] + a['fn']} failures flagged, {a['fp']} false alarms (false-alarm rate {a['false_alarm_rate']:.3f}) |",
+        f"| At the alert threshold (the alert rule, chosen on development data) | {at_threshold(a)} |",
         f"| Expected cost, minutes per 1000 units (miss {costs['missed_failure']:g}, false alarm {costs['false_alarm']:g}) | model {a['cost_min_per_1000']:.0f}; never alarm {a['cost_never_alarm_min_per_1000']:.0f}; always alarm {a['cost_always_alarm_min_per_1000']:.0f} |",
         f"| Cost minus the better trivial policy | {cvt['delta_min_per_1000']:+.0f} ({cvt['ci95'][0]:+.0f} to {cvt['ci95'][1]:+.0f}) |",
         f"| Same recipe on a *random* split of the same size | PR-AUC {rs['pr_auc']:.3f} ({ci(rs['pr_auc_ci95'])}), recall @ 5 % FA {rs['recall_at_fpr']:.3f} ({ci(rs['recall_at_fpr_ci95'])}) |",
-        f"| Drift, development vs test | {d['features_large_shift']} of {d['features_checked']} features with PSI > 0.25; adversarial AUC {d['adversarial_auc_dev_vs_test']:.3f}; model-score PSI {d['score_psi_dev_oof_vs_test']:.3f} |",
+        f"| Covariate shift, development vs test | {d['features_large_shift']} of {d['features_checked']} numeric features with PSI > 0.25; adversarial AUC {d['adversarial_auc_dev_vs_test']:.3f}; model-score PSI {d['score_psi_dev_oof_vs_test']:.3f} |",
         "",
-        "Pre-registered ship criteria ([docs/PROBLEM.md](docs/PROBLEM.md)):",
+        f"Offline screening criteria on {SOURCE.get(r['dataset'], r['dataset'])} (written in [docs/PROBLEM.md](docs/PROBLEM.md) before the final run; "
+        "the exploratory looks before that are disclosed there):",
         "",
-        "| Criterion | Met |",
-        "|---|---|",
+        "| Criterion | What it checks | Met |",
+        "|---|---|---|",
     ]
     for k, v in r["ship_criteria"].items():
         if k[0].isdigit():
-            out.append(f"| `{k}` | {'yes' if v else 'no'} |")
+            out.append(f"| `{k}` | {CRITERIA.get(k, k)} | {'yes' if v else 'no'} |")
 
     cal = r["calibration"]
     out += [
@@ -162,7 +220,7 @@ def render_main(r: dict) -> str:
         "",
         f"Slices on test, by {sl['by']}:",
         "",
-        "| Segment | Units | Failures | PR-AUC (95 % CI) | Recall at threshold | False-alarm rate at threshold |",
+        "| Segment | Units | Failures | PR-AUC (95 % CI) | Recall at threshold (point estimate) | False-alarm rate at threshold (point estimate) |",
         "|---|---|---|---|---|---|",
     ]
     for g, s in sl["segments"].items():
@@ -180,7 +238,9 @@ def render_main(r: dict) -> str:
         bt = r["backtest"]
         out += [
             "",
-            f"Forward backtest ({bt['training_window']}; trigger: {bt['trigger_rule']}):",
+            f"Forward backtest, descriptive only ({bt['training_window']}; trigger: {bt['trigger_rule']}). The recipe was chosen on the whole "
+            "development period, so the earlier blocks overlap model selection; the trigger is logged, not acted on; the CIs are per block "
+            "and the columns are not a paired comparison. It cannot show whether trigger-driven retraining helps.",
             "",
             "| Block | Units | Failures | Frozen model PR-AUC (95 % CI) | Retrained model PR-AUC (95 % CI) | Features PSI > 0.25 | Retrain trigger |",
             "|---|---|---|---|---|---|---|",
@@ -238,52 +298,68 @@ def render_errors(r: dict) -> str:
 
 
 def render_latency(lat: dict) -> str:
+    eps = lat["endpoints"]
+    total_n, total_f, total_rps = (sum(s[k] for s in eps.values()) for k in ("requests", "failures", "rps"))
     out = [
-        f"Measured {lat['measured_utc']} with Locust ({lat['users']} concurrent users, {lat['duration_s']} s, one uvicorn worker) on {lat['hardware']}.",
+        f"Measured {lat['measured_utc']} with Locust: one run of {lat['duration_s']} s, {lat['users']} simulated clients, "
+        f"one uvicorn worker, on {lat['hardware']}. Each client sends both request types in one mixed scenario (equal task weights), "
+        "so the per-type rates are shares of one run and the total is the throughput measured at this single concurrency level. "
+        "It is one run, not a load sweep, so it does not show where the worker saturates.",
         "",
         "| Request | Requests | Failures | p50 ms | p95 ms | p99 ms | Requests/s |",
         "|---|---|---|---|---|---|---|",
     ]
-    for name, s in lat["endpoints"].items():
+    for name, s in eps.items():
         out.append(
             f"| {name} | {s['requests']} | {s['failures']} | {s['p50_ms']:.0f} | {s['p95_ms']:.0f} | {s['p99_ms']:.0f} | {s['rps']:.1f} |"
         )
+    out.append(f"| **Total, mixed run** | {total_n} | {total_f} | | | | {total_rps:.1f} |")
     return "\n".join(out)
 
 
-def pval(p: float) -> str:
-    return "p < 0.001" if p < 0.001 else f"p {p:.2f}"
+def pval(p: float, n_boot: int) -> str:
+    return f"p ≤ {1 / n_boot:.3f}" if p <= 1 / n_boot else f"p {p:.2f}"
 
 
-def delta_ci(d: dict | None, fmt: str = "+.3f") -> str:
+def delta_ci(d: dict | None, n_boot: int, fmt: str = "+.3f") -> str:
     if not d:
         return "not applicable (the selected model is this baseline)"
     lo, hi = d["ci95"]
-    return f"{d['delta']:{fmt}} (95 % CI {lo:{fmt}} to {hi:{fmt}}), {pval(d['p_value'])}"
+    return f"{d['delta']:{fmt}} (95 % CI {lo:{fmt}} to {hi:{fmt}}), {pval(d['p_value'], n_boot)}"
 
 
 def render_key_finding(secom: dict) -> str:
     """The headline decision, as a quoted box at the top of the README."""
     t, rs, sc = secom["test"], secom["random_split_comparison"], secom["ship_criteria"]
     cost = t["cost_vs_trivial"]
+    nb = secom["n_bootstrap"]
     verdict = (
-        "I decided not to ship the SECOM yield model" if not sc["ready_to_ship"] else "The SECOM yield model passed every ship criterion"
+        "I would not ship the SECOM yield model" if not sc["ready_to_ship"] else "The SECOM yield model passed every screening criterion"
     )
     return "\n".join(
         [
-            f"> **Key finding: {verdict}.** (real semiconductor data)",
+            f"> **Key finding: {verdict}.** (offline evaluation of a portfolio prototype on real semiconductor data)",
             ">",
             f"> - A *random* split would report test PR-AUC **{rs['pr_auc']:.3f}** ({ci(rs['pr_auc_ci95'])}). The time-ordered hold-out "
-            f"(the latest {secom['n_test']} units, which is what a deployed model sees) gives **{t['pr_auc']:.3f}** ({ci(t['pr_auc_ci95'])}), "
-            f"against a prevalence of {secom['prevalence_test']:.3f}.",
-            f"> - It does not reliably beat the simple baselines. ΔPR-AUC vs the SPC-style heuristic: {delta_ci(sc['vs_heuristic'])}. "
-            f"vs logistic regression: {delta_ci(sc['vs_linear'])}.",
-            f"> - Expected cost vs the best trivial policy: {cost['delta_min_per_1000']:+.0f} engineer-minutes per 1000 units "
+            f"(the latest {secom['n_test']} units, all later than the development data) gives **{t['pr_auc']:.3f}** ({ci(t['pr_auc_ci95'])}), "
+            f"against a prevalence of {secom['prevalence_test']:.3f}"
+            + (
+                f" and an expected {secom['random_ranking_null']['expected_pr_auc']:.3f} for a random ranking of the same units "
+                f"(one-sided p {secom['random_ranking_null']['p_value_one_sided']:.2f})"
+                if "random_ranking_null" in secom
+                else ""
+            )
+            + ". The two test sets hold different units "
+            f"({secom['positives_test']} failures in the ordered one), so the gap is split sensitivity, not a controlled effect.",
+            f"> - No reliable improvement over the simple baselines. ΔPR-AUC vs the SPC-style heuristic: {delta_ci(sc['vs_heuristic'], nb)}. "
+            f"vs logistic regression: {delta_ci(sc['vs_linear'], nb)}.",
+            f"> - Expected cost vs the best trivial policy, under assumed costs: {cost['delta_min_per_1000']:+.0f} engineer-minutes per 1000 units "
             f"({cost['ci95'][0]:+.0f} to {cost['ci95'][1]:+.0f}), so no saving is shown.",
-            f"> - Why: the process drifted. A classifier separates development units from test units with AUC "
-            f"{secom['drift_dev_vs_test']['adversarial_auc_dev_vs_test']:.3f}.",
+            f"> - What changed: a classifier separates development units from test units with AUC "
+            f"{secom['drift_dev_vs_test']['adversarial_auc_dev_vs_test']:.3f}, so the inputs shifted between the periods. This evaluation "
+            "cannot isolate why performance dropped (shift, a small test set or untuned models).",
             "> - **Evidence that would change this:** a later window where the model beats both baselines with p < 0.05 and "
-            "the cost CI lies below zero. Process context (tool, recipe and maintenance logs) to model the drift would also help.",
+            "the cost CI lies below zero. Process context (tool, recipe and maintenance logs) would help explain the shift.",
         ]
     )
 
@@ -316,10 +392,36 @@ def apply(text: str, secs: dict[str, str]) -> str:
     return text
 
 
-def main(check: bool = False, targets: list[Path] | None = None, results_dir: Path | None = None) -> int:
+def missing_parts(secs: dict[str, str], targets: list[Path], required: dict[str, list[str]]) -> list[str]:
+    """Required documents, markers and their source data that are absent (each makes --check fail)."""
+    problems = []
+    for path in targets:
+        keys = required.get(path.name, [])
+        if not path.exists():
+            problems.append(f"{path.name}: file missing")
+            continue
+        text = path.read_text(encoding="utf-8")
+        for key in keys:
+            if f"<!-- {key}:start -->" not in text or f"<!-- {key}:end -->" not in text:
+                problems.append(f"{path.name}: marker {key} missing")
+            if key not in secs:
+                problems.append(f"{path.name}: no results to render {key}")
+    return problems
+
+
+def main(
+    check: bool = False, targets: list[Path] | None = None, results_dir: Path | None = None, required: dict[str, list[str]] | None = None
+) -> int:
     secs = sections(results_dir)
+    if required is None:
+        required = REQUIRED if targets is None else {}
+    targets = targets or TARGETS
+    problems = missing_parts(secs, targets, required)
+    if problems:
+        print("report: " + "; ".join(problems))
+        return 1
     stale = []
-    for path in targets or TARGETS:
+    for path in targets:
         if not path.exists():
             continue
         text = path.read_text(encoding="utf-8")

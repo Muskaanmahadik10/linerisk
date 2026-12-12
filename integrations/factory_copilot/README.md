@@ -1,13 +1,13 @@
 # Using LineRisk models as Factory Copilot tools
 
-[Factory Copilot](https://github.com/Muskaanmahadik10/factory-copilot) is an agent that investigates production-line
+[Factory Copilot](https://github.com/Muskaanmahadik10/factory-copilot) is a prototype agent (a portfolio project) that investigates production-line
 incidents by calling tools (sensor query, RUL model, maintenance history, SOP search) and drafts a report that a
 person approves. [`linerisk_tools.py`](linerisk_tools.py) adds two **read-only** tools that call this repo's API:
 
 | Tool | Calls | Returns |
 |---|---|---|
-| `predict_machine_failure_risk` | `POST /predict` with `model=ai4i_failure` | calibrated failure probability, alert flag, the model's threshold, top 5 contributing factors, link to the model card |
-| `predict_yield_risk` | `POST /predict` with `model=secom_yield` | the same for a lot's SECOM measurements (missing values allowed) |
+| `predict_machine_failure_risk` | `POST /predict` with `model=ai4i_failure` | failure probability (isotonic-calibrated for this synthetic-data model), alert flag, the model's threshold, top 5 contributing factors, link to the model card |
+| `predict_yield_risk` | `POST /predict` with `model=secom_yield` | the same for one SECOM unit's measurements (missing values allowed; this model has no calibration step and did not pass its offline screening criteria) |
 
 The tools have the exact shape of Factory Copilot's `Tool` dataclass (`name, description, schema, handler,
 permission`), so registering them is one call:

@@ -31,8 +31,14 @@ jobs:
         run: python -m linerisk.data
       - name: tests (data contract, leakage, behavioral, parity, API, adapter) with coverage
         run: python -m pytest --cov --cov-report=xml --cov-report=term
-      - name: smoke training run on the real data
+      - name: smoke training run on the real data (training refuses to save a bundle that fails parity)
         run: timeout 600 python -m linerisk.reproduce --smoke "$RUNNER_TEMP/smoke"
+      - name: raw data -> API reproduces the smoke run's saved probabilities and alerts
+        env:
+          LINERISK_REQUIRE_REAL_MODELS: "1"
+        run: |
+          LINERISK_RESULTS_DIR="$RUNNER_TEMP/smoke" LINERISK_MODELS_DIR="$RUNNER_TEMP/smoke/models" \
+            python -m pytest tests/test_parity.py -k real_api -ra -p no:cacheprovider --no-cov
 
   docker:
     runs-on: ubuntu-latest

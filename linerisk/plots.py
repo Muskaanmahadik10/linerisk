@@ -81,7 +81,7 @@ def cost_vs_threshold(thresholds, cost, chosen: float, path: Path, title: str):
         f"chosen threshold {chosen:.3f}", (chosen, cost[finite][i]), xytext=(8, 10), textcoords="offset points", fontsize=8, color=TEXT
     )
     ax.set_xlim(0, min(1.0, float(np.quantile(thresholds[finite], 0.995)) + 0.05))
-    _style(ax, title, "alert threshold on calibrated probability", "expected cost, engineer-minutes per 1000 units")
+    _style(ax, title, "alert threshold on the model probability", "expected cost, engineer-minutes per 1000 units")
     _save(fig, path)
 
 

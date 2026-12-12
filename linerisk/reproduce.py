@@ -1,6 +1,6 @@
 """Regenerate every number in the README from the raw data with one command.
 
-    python -m linerisk.reproduce                  # full run (about 1 hour on a 2-core laptop CPU)
+    python -m linerisk.reproduce                  # full run (about 7 minutes on a quiet 2-core laptop; ~25 under load)
     python -m linerisk.reproduce --smoke OUT_DIR  # small run on the real data for CI (2 folds, 1 seed, 4 configs)
 
 Full run: download + verify data -> experiment (both datasets) -> serving bundles (with the parity check) ->

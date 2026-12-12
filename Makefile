@@ -5,7 +5,7 @@ install:      ## dependencies + package (editable)
 	$(PY) -m pip install -r requirements-dev.txt && $(PY) -m pip install -e .
 data:         ## download SECOM + AI4I from UCI, verify SHA-256
 	$(PY) -m linerisk.data
-reproduce:    ## every README number from raw data: experiment, models, load test, MLflow export, tables (~1 h on 2 cores)
+reproduce:    ## every README number from raw data: experiment, models, load test, MLflow export, tables (~7 min on a quiet 2-core laptop, longer under load)
 	$(PY) -m linerisk.reproduce
 smoke:        ## small real-data training run (what CI runs)
 	$(PY) -m linerisk.reproduce --smoke smoke_out

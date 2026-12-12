@@ -170,6 +170,38 @@ def cost_vs_trivial(y, p, threshold: float, costs: dict, idx: list[np.ndarray]) 
     return {"delta_min_per_1000": float(cost_per_1000(y, alarm, costs) - trivial_cost_per_1000(y, costs)), "ci95": _ci(d)}
 
 
+def paired_cost(y, alarm_a, alarm_b, costs: dict, idx: list[np.ndarray]) -> dict:
+    """Cost of policy a minus policy b, minutes per 1000 units, on the same resamples (negative = a is cheaper)."""
+    y, a, b = np.asarray(y), np.asarray(alarm_a, bool), np.asarray(alarm_b, bool)
+    d = np.array([cost_per_1000(y[i], a[i], costs) - cost_per_1000(y[i], b[i], costs) for i in idx])
+    return {"delta_min_per_1000": float(cost_per_1000(y, a, costs) - cost_per_1000(y, b, costs)), "ci95": _ci(d)}
+
+
+def random_ranking_null(y, observed: float, n: int = 10000, seed: int = 0) -> dict:
+    """PR-AUC of uniformly random rankings of the same test rows: expected value, central 95 % range and the one-sided
+    p-value of the observed PR-AUC (with the +1 correction). For few positives the expected value lies above the
+    prevalence, which is the PR-AUC of a constant score."""
+    y = np.asarray(y)
+    rng = np.random.default_rng(seed)
+    v = np.array([pr_auc(y, rng.random(len(y))) for _ in range(n)])
+    return {
+        "expected_pr_auc": float(v.mean()),
+        "range95": _ci(v),
+        "p_value_one_sided": float((np.sum(v >= observed) + 1) / (n + 1)),
+        "n_draws": n,
+    }
+
+
+def wilson(k: int, n: int, z: float = 1.959964) -> list[float]:
+    """95 % Wilson score interval for a proportion k/n (used for realised recall and false-alarm rates)."""
+    if n == 0:
+        return [0.0, 1.0]
+    ph = k / n
+    centre = (ph + z * z / (2 * n)) / (1 + z * z / n)
+    half = z * np.sqrt(ph * (1 - ph) / n + z * z / (4 * n * n)) / (1 + z * z / n)
+    return [float(max(0.0, centre - half)), float(min(1.0, centre + half))]
+
+
 def scored_with_ci(y, p, idx: list[np.ndarray], fpr: float = 0.05) -> dict:
     """Point estimates and 95 % bootstrap CIs for the ranking and calibration metrics."""
     s = score(y, p, fpr)

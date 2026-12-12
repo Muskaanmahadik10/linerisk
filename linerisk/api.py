@@ -5,7 +5,7 @@
 GET  /health                    which models are loaded
 GET  /models                    threshold, version and headline test metrics per model
 GET  /model-card/{model}        the model card (JSON, or ?format=markdown)
-POST /predict                   calibrated failure probability, alert flag and top reasons per record
+POST /predict                   failure probability (calibrated where the model card says so), alert flag, top reasons
 POST /drift                     PSI of a batch of records against the model's training reference
 """
 
@@ -20,12 +20,13 @@ import joblib
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import PlainTextResponse
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from linerisk.config import MODELS_DIR
 from linerisk.data import SECOM_FEATURES
 from linerisk.explain import top_reasons
 from linerisk.model_card import to_markdown
+from linerisk.schemas import AI4I_RANGES, SECOM_ABS_MAX
 
 ModelName = Literal["secom_yield", "ai4i_failure"]
 
@@ -36,21 +37,33 @@ app = FastAPI(
 )
 
 
+_R = AI4I_RANGES
+
+
 class Ai4iRecord(BaseModel):
+    """Same ranges and rules as the training data contract (linerisk.schemas.AI4I_X)."""
+
     model_config = ConfigDict(extra="forbid")
     machine_type: Literal["L", "M", "H"]
-    air_temp_k: float = Field(ge=250, le=350)
-    process_temp_k: float = Field(ge=250, le=350)
-    rotational_speed_rpm: float = Field(gt=0, le=10000)
-    torque_nm: float = Field(ge=0, le=200)
-    tool_wear_min: float = Field(ge=0, le=1000)
+    air_temp_k: float = Field(ge=_R["air_temp_k"][0], le=_R["air_temp_k"][1])
+    process_temp_k: float = Field(ge=_R["process_temp_k"][0], le=_R["process_temp_k"][1])
+    rotational_speed_rpm: float = Field(ge=_R["rotational_speed_rpm"][0], le=_R["rotational_speed_rpm"][1])
+    torque_nm: float = Field(ge=_R["torque_nm"][0], le=_R["torque_nm"][1])
+    tool_wear_min: float = Field(ge=_R["tool_wear_min"][0], le=_R["tool_wear_min"][1])
+
+    @model_validator(mode="after")
+    def process_hotter_than_air(self):
+        if self.process_temp_k <= self.air_temp_k:
+            raise ValueError("process_temp_k must exceed air_temp_k (training data contract)")
+        return self
 
 
 _SECOM_SET = set(SECOM_FEATURES)
 
 
 class SecomRecord(BaseModel):
-    """Measurements keyed f000..f589. Omitted or null measurements are treated as missing."""
+    """Measurements keyed f000..f589. Omitted or null measurements are treated as missing, but at least one must be
+    observed, and |value| must be below the training contract's limit."""
 
     model_config = ConfigDict(extra="forbid")
     features: dict[str, float | None] = Field(min_length=1)
@@ -64,6 +77,11 @@ class SecomRecord(BaseModel):
         bad = [k for k, x in v.items() if x is not None and not math.isfinite(x)]
         if bad:
             raise ValueError(f"non-finite values for {bad[:5]}; use null for missing")
+        if all(x is None for x in v.values()):
+            raise ValueError("no observed measurements: at least one feature must have a value")
+        big = [k for k, x in v.items() if x is not None and abs(x) >= SECOM_ABS_MAX]
+        if big:
+            raise ValueError(f"values outside the training data contract (|x| < {SECOM_ABS_MAX:g}) for {big[:5]}")
         return v
 
 
