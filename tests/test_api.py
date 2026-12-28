@@ -85,7 +85,7 @@ def test_missing_model_returns_503(tmp_path, monkeypatch):
 
 
 def test_api_enforces_the_training_data_contract(client):
-    """The audit's out-of-contract requests (LR-09) are refused, not scored."""
+    """The code review's out-of-contract requests (LR-09) are refused, not scored."""
     from linerisk.schemas import AI4I_RANGES
 
     def ai4i(row):

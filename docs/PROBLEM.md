@@ -61,10 +61,10 @@ the bar.
 - Root-cause claims about SECOM sensors (the features are anonymised).
 - Automatic scrapping or automatic machine stops: every output is for a person to review.
 
-## 6. Clarifications after the independent audit (12 Dec 2026)
+## 6. Clarifications after a code review with Codex (12 Dec 2026)
 
-Sections 1-5 above are unchanged from the version committed before the final run. An external audit of commit
-`682a32b` pointed out where their wording says more than the checks do. The bar itself is not moved; these notes
+Sections 1-5 above are unchanged from the version committed before the final run. A code review with Codex, on commit
+`682a32b`, pointed out where their wording says more than the checks do. The bar itself is not moved; these notes
 say what each check actually tests.
 
 - **Criterion 1 compares with a constant score, not with random ranking.** "Lower CI bound above the test

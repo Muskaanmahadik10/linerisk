@@ -331,7 +331,7 @@ of the environment that produced `results/`. The UCI files are downloaded once i
 
 The steps also run one at a time: `python -m linerisk.data`, `python -m linerisk.experiment`,
 `python -m linerisk.train`, `python -m linerisk.report`. Timing on the i3-1115G4 laptop in the latency section,
-after setup: the full chain took about 7 minutes with nothing else running and about 24 minutes in an audit run
+after setup: the full chain took about 7 minutes with nothing else running and about 24 minutes in a run
 alongside other jobs; the smoke run takes about 1-3 minutes. A cold setup (venv plus the locked packages) can take
 longer than the run itself.
 
@@ -409,7 +409,7 @@ docs/             PROBLEM, DATASET_CARD, ARCHITECTURE, ERROR_ANALYSIS, INTERVIEW
 - **Latency is a laptop number from one run.** One uvicorn worker served 10 simulated Locust clients sending both
   request types with explanations on; the total throughput in that run is the last row of the latency table, and the
   per-type rates are its shares. One concurrency level is not a load sweep, so it does not show where the worker
-  saturates. Other runs on the same laptop gave different numbers under different background load (an audit repeat
+  saturates. Other runs on the same laptop gave different numbers under different background load (a repeat
   next to other jobs was several times slower). SECOM is slower because it sends 590 inputs and explains a random
   forest with `shap.TreeExplainer`. More workers, or explanations only on request, would be the first things to try.
 - **Model-score PSI mixes two effects.** It compares development out-of-fold scores with test scores. AI4I's test

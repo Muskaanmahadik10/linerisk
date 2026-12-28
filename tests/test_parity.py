@@ -67,7 +67,7 @@ def _corrupt_copy(pipeline_run, tmp_path, dataset: str, how: str):
     f = out / f"{dataset}_test_predictions.csv"
     saved = pd.read_csv(f)
     if how == "probability":
-        saved["p"] = 0.5  # a different model's scores, as in the audit probe
+        saved["p"] = 0.5  # a different model's scores, as in the code review
     else:  # one alert flipped, probabilities untouched
         saved.loc[0, "alarm"] = not bool(saved.loc[0, "alarm"])
     saved.to_csv(f, index=False)

@@ -1,5 +1,5 @@
 """linerisk.report: p-value display at bootstrap resolution, the realised alert operating point, the latency total,
-and --check failing on missing inputs as well as stale tables (audit findings LR-02, LR-03, LR-07, LR-08)."""
+and --check failing on missing inputs as well as stale tables (code review findings LR-02, LR-03, LR-07, LR-08)."""
 
 import json
 import shutil

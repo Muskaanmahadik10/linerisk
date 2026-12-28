@@ -1,6 +1,6 @@
-"""Hand-written numbers in the public documents must match results/*.json (audit finding LR-08). The generated
+"""Hand-written numbers in the public documents must match results/*.json (code review finding LR-08). The generated
 README tables are checked by `linerisk.report --check`; this covers the prose around them, the interview story and
-the résumé bullets, and a few phrasings the audit showed to be wrong."""
+the résumé bullets, and a few phrasings the code review showed to be wrong."""
 
 import json
 
@@ -91,7 +91,7 @@ def test_hand_written_number_matches_results(doc, claim):
         ("resume", "87 % recall"),
     ],
 )
-def test_phrases_the_audit_showed_to_be_wrong_are_gone(doc, phrase):
+def test_phrases_the_code_review_showed_to_be_wrong_are_gone(doc, phrase):
     assert phrase not in DOCS[doc]
 
 
