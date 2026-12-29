@@ -1,6 +1,6 @@
 """Hand-written numbers in the public documents must match results/*.json (code review finding LR-08). The generated
-README tables are checked by `linerisk.report --check`; this covers the prose around them, the interview story and
-the résumé bullets, and a few phrasings the code review showed to be wrong."""
+README tables are checked by `linerisk.report --check`; this covers the prose around them, the walkthrough and
+the key results, and a few phrasings the code review showed to be wrong."""
 
 import json
 
@@ -11,8 +11,8 @@ from linerisk.config import RESULTS_DIR, ROOT
 R = {d: json.loads((RESULTS_DIR / f"{d}.json").read_text(encoding="utf-8")) for d in ("secom", "ai4i")}
 LAT = json.loads((RESULTS_DIR / "latency.json").read_text(encoding="utf-8"))
 DOCS = {
-    "story": (ROOT / "docs" / "INTERVIEW_STORY.md").read_text(encoding="utf-8"),
-    "resume": (ROOT / "RESUME_BULLETS.md").read_text(encoding="utf-8"),
+    "walkthrough": (ROOT / "docs" / "WALKTHROUGH.md").read_text(encoding="utf-8"),
+    "key_results": (ROOT / "docs" / "KEY_RESULTS.md").read_text(encoding="utf-8"),
     "readme": (ROOT / "README.md").read_text(encoding="utf-8"),
 }
 
@@ -33,7 +33,7 @@ def claims() -> list[tuple[str, str]]:
     ai4i_lat = next(v for k, v in lat.items() if "ai4i" in k)
     secom_lat = next(v for k, v in lat.items() if "secom" in k)
     cost_a, cost_s = at["cost_vs_trivial"], st["cost_vs_trivial"]
-    story = [
+    walkthrough = [
         f"{st['pr_auc']:.3f} ({ci(st['pr_auc_ci95'])}), prevalence {s['prevalence_test']:.3f}",
         f"{at['pr_auc']:.3f} ({ci(at['pr_auc_ci95'])}), prevalence {a['prevalence_test']:.3f}",
         f"a random ranking averages {s['random_ranking_null']['expected_pr_auc']:.4f}" if "random_ranking_null" in s else "",
@@ -54,7 +54,7 @@ def claims() -> list[tuple[str, str]]:
         f"0.207 versus {st['pr_auc']:.3f}",
         f"CI {cost_a['ci95'][0]:.0f} to {cost_a['ci95'][1]:.0f}",
     ]
-    resume = [
+    key_results = [
         f"test PR-AUC {at['pr_auc']:.3f} (95 % CI {ci(at['pr_auc_ci95'])})",
         f"caught {aa['tp']} of {aa['tp'] + aa['fn']} failures with {aa['fp']} false alarms in {aa['fp'] + aa['tn']:,} good records",
         f"by {a['ship_criteria']['vs_linear']['delta']:+.3f} PR-AUC (paired bootstrap, p ≤ 0.001)",
@@ -64,7 +64,7 @@ def claims() -> list[tuple[str, str]]:
         f"(AUC {s['drift_dev_vs_test']['adversarial_auc_dev_vs_test']:.3f})",
         f"about {round(-cost_a['delta_min_per_1000'], -3):,.0f} engineer-minutes",
     ]
-    return [("story", c) for c in story if c] + [("resume", c) for c in resume]
+    return [("walkthrough", c) for c in walkthrough if c] + [("key_results", c) for c in key_results]
 
 
 def _flat(text: str) -> str:
@@ -80,15 +80,15 @@ def test_hand_written_number_matches_results(doc, claim):
     "doc,phrase",
     [
         ("readme", "p < 0.001"),
-        ("story", "p < 0.001"),
-        ("resume", "p < 0.001"),
+        ("walkthrough", "p < 0.001"),
+        ("key_results", "p < 0.001"),
         ("readme", "saturates it at"),
-        ("story", "saturates at"),
+        ("walkthrough", "saturates at"),
         ("readme", "(selected, calibrated)"),
         ("readme", "ready to ship** as a screening aid"),
-        ("story", "ready as a screening aid"),
+        ("walkthrough", "ready as a screening aid"),
         ("readme", "the reason is drift"),
-        ("resume", "87 % recall"),
+        ("key_results", "87 % recall"),
     ],
 )
 def test_phrases_the_code_review_showed_to_be_wrong_are_gone(doc, phrase):

@@ -1,6 +1,6 @@
-# Interview story
+# Project walkthrough
 
-A short, honest walk-through of this project in the order an interviewer usually asks. Every number comes from
+A short walk-through of this project, from the problem to the results. Every number comes from
 `results/*.json` (commit given in the README tables), can be regenerated with `python -m linerisk.reproduce`, and is
 checked against those files by `tests/test_claims.py`. AI4I numbers are always from **synthetic** data.
 
@@ -77,23 +77,23 @@ i3-1115G4 laptop, explanations on): AI4I p50 410 ms / p95 570 ms; SECOM p50 1500
 in total. That is one concurrency level, not a load sweep, so I make no saturation claim, and repeat runs on the
 same laptop moved a lot with background load.
 
-The honest headline: on synthetic AI4I the model clearly beats the heuristic and linear rungs and, under the assumed
+In short: on synthetic AI4I the model clearly beats the heuristic and linear rungs and, under the assumed
 costs, beats the trivial policies; the dataset's documented failure rules come close to it on cost at their own
 threshold. On real SECOM no model I tried reliably beat the simple heuristic or the linear model on later data. A
 classifier tells development from test units apart with an adversarial AUC of 0.993, so the inputs clearly shifted;
 the evaluation cannot say whether that shift is why performance dropped. I report SECOM as not ready to ship.
 
-## 7. Three hook phrases
+## 7. Three design choices
 
-**"Time-ordered split."** A random split made SECOM look much better: PR-AUC 0.207 versus 0.078 on the latest units
+**Time-ordered split.** A random split made SECOM look much better: PR-AUC 0.207 versus 0.078 on the latest units
 (a gap of 0.13; the two test sets hold different units). A model in use only ever sees later units, so I test on
 the latest data and report the random-split number only to show how much it would flatter.
 
-**"Cost-based threshold."** I did not use 0.5. I wrote down assumed costs first (a missed failure costs 10x a false
+**Cost-based threshold.** I did not use 0.5. I wrote down assumed costs first (a missed failure costs 10x a false
 alarm) and chose the threshold with the lowest expected cost on out-of-fold predictions. On synthetic AI4I that
 saves about 4,000 engineer-minutes per 1,000 readings against the best trivial policy (CI -4800 to -3135), under
 those assumed costs.
 
-**"Leakage audit."** AI4I ships five failure-mode flags that are only known after the failure, so a model using them
+**Leakage audit.** AI4I ships five failure-mode flags that are only known after the failure, so a model using them
 would be reading the answer. I removed them and the ids, rejected them at the API, and checked that no test row duplicates a
 training row. All preprocessing is refitted inside each fold, and a test checks the imputer sees training rows only.

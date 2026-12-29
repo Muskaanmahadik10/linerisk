@@ -61,7 +61,7 @@ Selected `lgbm_physics_smote` (isotonic calibration). Test PR-AUC 0.770 (95 % CI
 The tables between the generated markers are written into this file by `python -m linerisk.report` from
 `results/<dataset>.json`, which `python -m linerisk.experiment` produces; `python -m linerisk.reproduce` runs the whole
 chain from raw data. CI fails if a generated table, a results file or a marker is missing or out of date, and
-`tests/test_claims.py` checks the hand-written numbers in this README, the interview story and the résumé bullets
+`tests/test_claims.py` checks the hand-written numbers in this README, the walkthrough and the key results
 against the same files. Model, calibration and threshold choices were made on development data only. The test split
 was scored for every configuration and several diagnostics in one final round (all printed below), and two earlier
 exploratory looks are disclosed in [docs/PROBLEM.md](docs/PROBLEM.md).
@@ -390,7 +390,7 @@ results/          <dataset>.json, test predictions, latency.json, mlflow_runs.cs
 loadtest/         Locust scenario
 integrations/factory_copilot/   tool adapter + notes
 tests/            data contracts, leakage, metrics, behavioural (CheckList-style), parity, API, end-to-end on synthetic data
-docs/             PROBLEM, DATASET_CARD, ARCHITECTURE, ERROR_ANALYSIS, INTERVIEW_STORY
+docs/             PROBLEM, DATASET_CARD, ARCHITECTURE, ERROR_ANALYSIS, WALKTHROUGH, KEY_RESULTS
 ```
 
 ## Limitations
